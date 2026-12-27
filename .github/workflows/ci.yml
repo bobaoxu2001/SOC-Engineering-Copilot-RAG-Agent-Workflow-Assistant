@@ -36,4 +36,6 @@ jobs:
         env:
           FORCE_MOCK_LLM: "1"
           OPENAI_API_KEY: ""
-        run: pytest -q
+          EMBEDDING_MODEL: "hash"
+          HF_HUB_OFFLINE: "1"
+        run: python -m pytest -q -W error

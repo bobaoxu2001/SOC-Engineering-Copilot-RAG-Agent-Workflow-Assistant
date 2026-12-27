@@ -91,7 +91,7 @@ Full diagram and component contracts: [docs/architecture.md](docs/architecture.m
 - **Python 3.10+**
 - **Streamlit** for the UI
 - **FAISS** for the local vector index, plus lightweight lexical scoring for hybrid retrieval comparison
-- **sentence-transformers** for embeddings (with a deterministic hash-vector fallback if the model cannot be loaded)
+- **Offline hash vectors** for the hosted demo and optional **sentence-transformers** for neural retrieval
 - **OpenAI-compatible Chat Completions** for the live LLM path (works with OpenAI, Together, Groq, vLLM, Ollama via `OPENAI_BASE_URL`)
 - **pandas / numpy** for evaluation and dashboard tables
 - **pytest** for tests
@@ -108,6 +108,7 @@ cd SOC-Engineering-Copilot-RAG-Agent-Workflow-Assistant
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+# Optional neural retrieval: pip install -r requirements-semantic.txt
 
 # 3. (optional) configure the live LLM
 cp .env.example .env
@@ -124,7 +125,9 @@ uvicorn api:app --reload --port 8000
 # Endpoints: GET /health  POST /ask  POST /retrieve  POST /triage  POST /evaluate
 ```
 
-The first launch builds the FAISS index in `data/index/`. Subsequent launches reuse the cached index unless the knowledge base changes (content-hashed). Use the **Rebuild index** button in the sidebar to force a rebuild.
+The first session indexes the bundled knowledge base locally. Concurrent sessions reuse the same FAISS index, and workers can serve from memory when `data/index/` is read-only. Use **Rebuild index** in the sidebar to refresh it.
+
+For semantic retrieval, install `requirements-semantic.txt` and set `EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2` or a local model path before starting the app. This option needs additional memory and may download model weights. The default demo uses normalized hash vectors without remote model requests. These vectors support dense and hybrid search but can miss paraphrases. The sidebar identifies the active embedder.
 
 ## Environment variables
 
@@ -133,7 +136,7 @@ The first launch builds the FAISS index in `data/index/`. Subsequent launches re
 | `OPENAI_API_KEY` | Enables live LLM path. Leave blank for the deterministic mock LLM. | empty |
 | `OPENAI_BASE_URL` | Any OpenAI-compatible endpoint. | `https://api.openai.com/v1` |
 | `LLM_MODEL` | Chat-completion model name. | `gpt-4o-mini` |
-| `EMBEDDING_MODEL` | sentence-transformers model. | `sentence-transformers/all-MiniLM-L6-v2` |
+| `EMBEDDING_MODEL` | Offline hash vectors or an optional sentence-transformers model. | `hash` |
 | `FORCE_MOCK_LLM` | Force the deterministic fallback even if a key is set. | `0` |
 
 ## Evaluation methodology

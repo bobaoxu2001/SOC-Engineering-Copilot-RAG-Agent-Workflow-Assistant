@@ -10,10 +10,6 @@ Designed to look like a serious internal AI tool, not a classroom chatbot.
 """
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any
-
-import pandas as pd
 import streamlit as st
 
 from src import config
@@ -158,46 +154,9 @@ def render_hero(title: str, subtitle: str, tags: list[tuple[str, bool]]):
 
 
 # ---------------------------------------------------------------------------
-# Sidebar
+# Render the application identity before any index work.
 # ---------------------------------------------------------------------------
 
-
-with st.sidebar:
-    st.markdown("### SOC Engineering Copilot")
-    st.caption("Internal AI tooling prototype")
-    st.markdown("---")
-    try:
-        status = index_status()
-        st.markdown("**Index status**")
-        st.markdown(
-            metric_card("Chunks", str(status["n_chunks"])),
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            metric_card("Sources", str(status["n_sources"])),
-            unsafe_allow_html=True,
-        )
-        st.caption(f"Embedder: `{status['embedder']}`")
-    except Exception as exc:  # noqa: BLE001
-        st.error(f"Index not ready: {exc}")
-    st.markdown("---")
-    st.markdown("**LLM mode**")
-    st.caption(config.llm_mode_label())
-    if st.button("Rebuild index", width="stretch"):
-        with st.spinner("Re-embedding knowledge base..."):
-            rebuild_index()
-        st.success("Index rebuilt.")
-        st.rerun()
-    st.markdown("---")
-    st.caption(
-        "All knowledge content in this prototype is synthetic and public-safe. "
-        "It is general engineering guidance, not a sign-off authority."
-    )
-
-
-# ---------------------------------------------------------------------------
-# Top hero + tabs
-# ---------------------------------------------------------------------------
 
 render_hero(
     "SOC Engineering Copilot",
@@ -211,6 +170,40 @@ render_hero(
         ("Public-safe synthetic KB", False),
     ],
 )
+
+with st.sidebar:
+    st.markdown("### SOC Engineering Copilot")
+    st.caption("Internal AI tooling prototype")
+    st.markdown("---")
+    st.markdown("**Index status**")
+    details = st.container()
+    rebuild = st.button("Rebuild index", width="stretch")
+    try:
+        if rebuild:
+            with st.spinner("Re-embedding knowledge base..."):
+                rebuild_index()
+        status = index_status()
+    except (OSError, RuntimeError) as exc:
+        st.error(f"Index unavailable: {exc}")
+        st.info("Select Rebuild index to retry.")
+        st.stop()
+    with details:
+        st.markdown(metric_card("Chunks", str(status["n_chunks"])), unsafe_allow_html=True)
+        st.markdown(metric_card("Sources", str(status["n_sources"])), unsafe_allow_html=True)
+        st.caption(f"Embedder: `{status['embedder']}`")
+        if status["embedder"] == "hash":
+            st.caption("Offline vectors · no model download")
+    if rebuild:
+        st.success("Index rebuilt.")
+    st.markdown("---")
+    st.markdown("**LLM mode**")
+    st.caption(config.llm_mode_label())
+    st.markdown("---")
+    st.caption(
+        "All knowledge content in this prototype is synthetic and public-safe. "
+        "It is general engineering guidance, not a sign-off authority."
+    )
+
 
 tab_ask, tab_retr, tab_triage, tab_eval = st.tabs(
     ["Ask Copilot", "Retrieval Inspector", "Workflow Triage", "Evaluation Dashboard"]
@@ -340,10 +333,7 @@ with tab_retr:
                 if "lexical_score" in r:
                     row["lexical_score"] = round(r["lexical_score"], 4)
                 table_rows.append(row)
-            df = pd.DataFrame(
-                table_rows
-            )
-            st.dataframe(df, width="stretch", hide_index=True)
+            st.dataframe(table_rows, width="stretch", hide_index=True)
             st.caption("Scores are relative retrieval similarity signals, not calibrated probabilities.")
             with st.expander("Full retrieved chunk text", expanded=False):
                 for r in rows:
@@ -472,6 +462,8 @@ with tab_eval:
 
     run_eval = st.button("Run evaluation", type="primary")
     if run_eval:
+        import pandas as pd
+
         with st.spinner("Running QA + workflow evaluation..."):
             qa = evaluate_qa()
             wf = evaluate_workflows()

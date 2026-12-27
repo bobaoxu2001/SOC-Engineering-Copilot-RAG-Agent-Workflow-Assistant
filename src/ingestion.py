@@ -177,6 +177,8 @@ def embed_texts(texts: list[str]) -> tuple[np.ndarray, str]:
     """Return (matrix, embedder_name). Falls back to hash embedder."""
     if not texts:
         return np.zeros((0, 384), dtype=np.float32), "hash"
+    if config.EMBEDDING_MODEL == "hash":
+        return hash_embed(texts), "hash"
     model = _load_st_model()
     if model is not None:
         try:
@@ -218,24 +220,29 @@ def build_or_load_index(force: bool = False) -> dict:
     index_path, chunks_path, manifest_path = _index_paths()
     sig = _corpus_signature(config.KB_DIR)
 
-    if (
-        not force
-        and index_path.exists()
-        and chunks_path.exists()
-        and manifest_path.exists()
-    ):
-        manifest = json.loads(manifest_path.read_text())
-        if manifest.get("signature") == sig:
-            with chunks_path.open("rb") as f:
-                chunks = pickle.load(f)
-            index = faiss.read_index(str(index_path))
-            return {
-                "index": index,
-                "chunks": chunks,
-                "embedder": manifest.get("embedder", "unknown"),
-                "signature": sig,
-                "built": False,
-            }
+    if not force and manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text())
+            if (
+                manifest["signature"] == sig
+                and manifest["embedder"] == config.EMBEDDING_MODEL
+            ):
+                with chunks_path.open("rb") as f:
+                    chunks = pickle.load(f)
+                index = faiss.read_index(str(index_path))
+                if (
+                    len(chunks) == manifest["n_chunks"] == index.ntotal > 0
+                    and index.d == manifest["dim"]
+                ):
+                    return {
+                        "index": index,
+                        "chunks": chunks,
+                        "embedder": manifest["embedder"],
+                        "signature": sig,
+                        "built": False,
+                    }
+        except (OSError, ValueError, KeyError, TypeError, EOFError, pickle.UnpicklingError, RuntimeError):
+            logger.info("Incomplete local index cache. Rebuilding from the knowledge base.")
 
     chunks = chunk_corpus()
     if not chunks:
@@ -246,21 +253,18 @@ def build_or_load_index(force: bool = False) -> dict:
     if matrix.shape[0] > 0:
         index.add(matrix)
 
-    index_path.parent.mkdir(parents=True, exist_ok=True)
-    faiss.write_index(index, str(index_path))
-    with chunks_path.open("wb") as f:
-        pickle.dump(chunks, f)
-    manifest_path.write_text(
-        json.dumps(
-            {
-                "signature": sig,
-                "embedder": embedder,
-                "n_chunks": len(chunks),
-                "dim": dim,
-            },
-            indent=2,
+    try:
+        index_path.parent.mkdir(parents=True, exist_ok=True)
+        # A marker is published last. Interrupted writes are never cache hits.
+        manifest_path.unlink(missing_ok=True)
+        faiss.write_index(index, str(index_path))
+        with chunks_path.open("wb") as f:
+            pickle.dump(chunks, f)
+        manifest_path.write_text(
+            json.dumps({"signature": sig, "embedder": embedder, "n_chunks": len(chunks), "dim": dim})
         )
-    )
+    except (OSError, RuntimeError):
+        logger.info("Index cache unavailable. Serving the built index from memory.")
     logger.info(
         "Built index: %d chunks across %d files using %s",
         len(chunks),

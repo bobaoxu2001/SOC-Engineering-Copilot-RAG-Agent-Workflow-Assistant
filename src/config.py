@@ -20,9 +20,8 @@ EVAL_DIR: Path = DATA_DIR / "eval"
 LOGS_DIR: Path = DATA_DIR / "sample_logs"
 INDEX_DIR: Path = DATA_DIR / "index"
 
-EMBEDDING_MODEL: str = os.getenv(
-    "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
-)
+# A fresh public worker must not fetch weights before it can serve a session.
+EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "hash").strip() or "hash"
 LLM_MODEL: str = os.getenv("LLM_MODEL", "gpt-4o-mini")
 OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "").strip()
 OPENAI_BASE_URL: str = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").strip()

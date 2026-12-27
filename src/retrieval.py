@@ -10,7 +10,7 @@ import math
 import re
 from collections import Counter
 from dataclasses import dataclass
-from functools import lru_cache
+from threading import Lock
 from typing import Optional
 
 from . import config
@@ -40,19 +40,31 @@ class Retrieved:
         return d
 
 
-@lru_cache(maxsize=1)
-def _state():
-    return build_or_load_index(force=False)
+# Streamlit runs one script thread per session. A cold cache must have a
+# single builder, and a failed refresh must leave the last usable bundle intact.
+_state_lock = Lock()
+_bundle: dict | None = None
+
+
+def _state() -> dict:
+    global _bundle
+    with _state_lock:
+        if _bundle is None:
+            _bundle = build_or_load_index()
+        return _bundle
 
 
 def reset_state() -> None:
-    _state.cache_clear()
+    global _bundle
+    with _state_lock:
+        _bundle = None
 
 
 def rebuild_index() -> dict:
-    reset_state()
-    bundle = build_or_load_index(force=True)
-    return bundle
+    global _bundle
+    with _state_lock:
+        _bundle = build_or_load_index(force=True)
+        return _bundle
 
 
 _TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+")

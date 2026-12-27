@@ -20,7 +20,7 @@
    - **Secrets:** leave empty for mock-LLM mode (see [Secrets](#secrets) below)
 6. Click **Deploy**
 
-Build takes ~5–10 minutes (torch + sentence-transformers download). After that the app runs fully offline with the deterministic mock LLM.
+The standard installation uses offline hash vectors. It does not install PyTorch or download neural model weights. The sample corpus and deterministic mock answers work without external model access.
 
 ---
 
@@ -65,20 +65,17 @@ Never commit API keys to the repository.
 
 ## How the index is built
 
-`data/index/` is gitignored (only `.gitkeep` is committed). On first launch Streamlit Cloud builds the FAISS index from `data/knowledge_base/` — this takes ~10–15 seconds. The index is cached for the lifetime of the container and rebuilt if the knowledge base content hash changes.
+A fresh worker builds a FAISS index from the bundled Markdown files. A lock allows one builder at a time. The index is available to all sessions in the process, with an optional local cache under `data/index/`. Unreadable or incomplete entries are rebuilt. Read-only workers keep the index in memory.
+
+The public profile displays **Offline vectors**. To use neural embeddings in a separate installation, install `requirements-semantic.txt` and set `EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2` or an existing model directory before launching. Check the sidebar to confirm which embedder loaded. Neural vectors can improve matching across different words. They also add a model download and a heavier runtime.
 
 ---
 
 ## Troubleshooting
 
-### Build fails: `faiss-cpu` wheel not found
-Streamlit Cloud runs Ubuntu x86_64 — pre-built `faiss-cpu` wheels exist for this platform. If the build fails, pin a specific version:
-```
-faiss-cpu==1.8.0
-```
+### The public page is slow to open
 
-### `sentence-transformers` download is slow
-The model `all-MiniLM-L6-v2` (~90 MB) is downloaded from HuggingFace on first app boot. This is a one-time download per container. The app uses a hash-vector embedding fallback if the download fails, so it will never crash — retrieval quality will just be lower.
+Check whether the **SOC Engineering Copilot** heading, index counts and four tabs appear. The hosting shell can respond before a worker receives its WebSocket connection. An HTTP 200 alone does not establish that the app started. When a worker reports an index error, use **Rebuild index** to retry. Check that all six public knowledge files are available.
 
 ### App starts but shows "Mock LLM" badge
 This is expected when `OPENAI_API_KEY` is not set. The mock LLM provides deterministic, extractive answers from retrieved chunks. All four tabs work in mock mode.
@@ -98,6 +95,6 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app.py           # mock LLM, no API key required
-python -m pytest -q            # 27 tests
+python -m pytest -q            # includes cold-start and recovery tests
 uvicorn api:app --reload       # optional FastAPI layer on :8000
 ```
