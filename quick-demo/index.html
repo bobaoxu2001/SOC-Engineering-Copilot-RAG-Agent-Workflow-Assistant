@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SOC Engineering Copilot · Quick search</title>
+<style>
+* {box-sizing:border-box}
+:root {--ink:#122a37;--muted:#506678;--line:#d5dfe5;--deep:#102c38;--mint:#a4f1ce;--teal:#00694e}
+body {margin:0;background:#f5f8f9;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header {background:var(--deep);color:white}
+.wrap {width:min(960px,91%);margin:auto}
+.bar,.brand,.controls,form,.examples,summary {display:flex;align-items:center;gap:12px}
+.bar,.controls {justify-content:space-between}
+.bar {padding:22px 0;border-bottom:1px solid #33515d}
+.brand {font-size:18px;font-weight:650;letter-spacing:-.4px;line-height:1.2}
+.brand svg {color:var(--mint);flex:none}
+a {color:var(--teal);text-underline-offset:3px}
+.bar a {color:var(--mint);font-size:15px;white-space:nowrap}
+.hero {position:relative;isolation:isolate;padding:30px 0}
+.traces {position:absolute;z-index:-1;right:0;top:0;width:265px;height:133px;color:#3c8679}
+.eyebrow,.ref {font:600 13px/1.5 ui-monospace,monospace}
+.eyebrow {color:var(--mint);text-transform:uppercase;letter-spacing:1.4px}
+h1 {font-size:clamp(28px,5vw,44px);margin:5px 0 18px;line-height:1.2;letter-spacing:-.04em}
+input,button,select {font:inherit;color:inherit}
+button,select,summary {cursor:pointer}
+:focus-visible {outline:3px solid #1688ef;outline-offset:3px}
+form {padding:6px 6px 6px 18px;background:white;color:var(--ink);border-radius:10px;box-shadow:0 5px 15px #001f2f30}
+input {border:0;min-width:0;flex:1;padding:10px 0;font-size:18px}
+button {border-radius:6px;background:transparent;border:1px solid #4e6874}
+form button {background:var(--mint);border:0;padding:12px 26px;font-weight:650}
+form button:hover {background:#81e6b8}
+.examples {margin-top:18px;gap:8px;flex-wrap:wrap;color:#c7dce2;font-size:14px}
+.examples button {padding:6px 10px}
+.examples button:hover {background:#214957;border-color:var(--mint);color:white}
+main {padding:24px 0 44px}
+.controls {flex-wrap:wrap}
+h2 {font-size:20px;margin:0;letter-spacing:-.03em}
+select {max-width:100%;padding:8px;background:white;border:1px solid #a8bbc5;border-radius:6px}
+#review {margin:18px 0;color:#723f0d;background:#fff4d9;border-left:4px solid #d78b21;padding:12px 16px}
+details {margin:14px 0;background:white;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
+summary {list-style:none;padding:18px 22px;border-radius:10px}
+summary::-webkit-details-marker {display:none}
+summary:hover {background:#effaf6}
+summary::after {content:"+";margin-left:auto;color:var(--teal);font-size:22px}
+details[open] summary::after {content:"−"}
+.ref {color:var(--teal);font-size:14px}
+summary strong {font-size:19px;display:block;line-height:1.3}
+small {font-size:14px;color:var(--muted)}
+article {border-top:1px solid var(--line);padding:18px 24px;line-height:1.7}
+article p,article pre {white-space:pre-wrap;margin:0 0 14px}
+pre {padding:14px;background:#f0f5f7;overflow-wrap:anywhere}
+mark {background:#cff5e4;color:inherit;border-radius:2px}
+article a {display:inline-block;margin-bottom:12px;font:14px/1.5 ui-monospace,monospace}
+article .warning {color:#723f0d;background:#fff4d9;padding:8px 12px}
+footer {color:var(--muted);font-size:14px;margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:760px) {
+  .traces {display:none}
+  .bar {padding:16px 0}
+  .brand,.bar a {font-size:14px}
+  .brand {gap:8px}
+  .hero {padding:22px 0}
+  .examples {font-size:13px}
+  .examples button {min-height:38px}
+  form {gap:6px;padding-left:12px}
+  form button {padding:10px 14px}
+  input {font-size:16px}
+  article,summary {padding:14px}
+  summary strong {font-size:17px}
+  select {width:100%}
+  .eyebrow {font-size:12px;letter-spacing:.6px}
+}
+@media(max-width:365px) {
+  .eyebrow {font-size:11px;letter-spacing:0}
+  h1 {font-size:23px}
+  .examples button {padding-inline:6px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <rect x="6" y="6" width="20" height="20" rx="3"/><path d="M11 2v4m5-4v4m5-4v4M11 26v4m5-4v4m5-4v4M2 11h4m-4 5h4m-4 5h4M26 11h4m-4 5h4m-4 5h4M12 12h8v8h-8z"/>
+        </svg>
+        SOC Engineering Copilot
+      </div>
+      <a href="https://soc-ai-copilot.streamlit.app/" target="_blank" rel="noopener">Full Streamlit app ↗</a>
+    </div>
+    <div class="hero">
+      <svg class="traces" viewBox="0 0 265 133" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M10 105h50l60-60h54l30-30h61M56 120h26l58-58h57l33-33h35M122 105l25-25h66l36-36h16M26 64h35l46-46h44M188 101h40l37-37"/>
+        <g fill="currentColor"><circle cx="10" cy="105" r="3"/><circle cx="56" cy="120" r="3"/><circle cx="122" cy="105" r="3"/><circle cx="26" cy="64" r="3"/><circle cx="151" cy="18" r="3"/><circle cx="188" cy="101" r="3"/></g>
+      </svg>
+      <div id="coverage" class="eyebrow">Quick search · Public samples</div>
+      <h1>Search the engineering notes</h1>
+      <form role="search">
+        <input type="search" id="q" value="two-flop synchronizer" maxlength="180" aria-label="Search public engineering notes" placeholder="Enter keywords" autocomplete="off">
+        <button>Search</button>
+      </form>
+      <div class="examples">
+        Try
+        <button>CDC risks</button><button>Missing include file</button><button>Assertion failures</button><button>always_ff</button>
+        <button id="browse">Browse all</button>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>Enable JavaScript to search the six embedded public sample documents.</noscript>
+  <div class="controls">
+    <h2 id="count" role="status"></h2>
+    <select id="source" aria-label="Filter by document"><option value="">All documents</option></select>
+  </div>
+  <aside id="review" hidden>
+    <strong>Human review required.</strong> Consult the responsible hardware engineer. These samples cannot grant sign-off.
+  </aside>
+  <div id="results"></div>
+  <footer>Quick search ranks keywords in synthetic public notes. Queries stay in your browser. References open the original documents on GitHub. For cited answers, workflow triage and evaluation, use the <a href="https://soc-ai-copilot.streamlit.app/" target="_blank" rel="noopener">full Streamlit app</a>.</footer>
+</main>
+<script type="application/json" id="corpus">{"documents":[{"file":"build_flow_makefile_notes.md","title":"Build Flow and Makefile Notes","passages":[{"section":"Overview","text":"General notes on hardware build flows driven by Make or a Make-like wrapper. These notes describe common patterns and triage steps for build failures. Project-specific flows always take precedence.","line":1},{"section":"Typical Hardware Build Flow","text":"A reproducible hardware build flow usually has the following stages, each with its own Make target:\n\n1. **Setup** — sources environment scripts, validates tool versions, prepares output directories.\n2. **Compile** — runs the simulator's compile step over the RTL and verification files.\n3. **Elaborate** — links compiled units and resolves cross-module references.\n4. **Simulate** — runs one or more testbenches, optionally in parallel.\n5. **Lint** — runs the static checker.\n6. **Synthesize** — runs the synthesis tool against the synthesizable subset.\n7. **Report** — collects logs and surfaces pass/fail.\n\nEach stage produces artifacts the next stage depends on. A Makefile encodes those dependencies so a developer can rebuild only what changed.","line":5},{"section":"Makefile Targets","text":"A typical Makefile exposes user-facing targets such as:\n\n- `make compile` — runs only the compile stage.\n- `make sim TEST=\u003cname>` — compiles if needed and runs a single test.\n- `make regress` — compiles if needed and runs the regression suite.\n- `make lint` — runs the linter.\n- `make clean` — removes build artifacts but keeps the workspace.\n- `make distclean` — removes everything generated.\n\nEach target should be idempotent and should not depend on hidden state in the user's shell.","line":19},{"section":"Dependency Errors","text":"The most common Make error is a missing rule for a target. The error reads similar to:\n\n```\nmake: *** No rule to make target 'sim/regress.log'\n```\n\nTriage steps:\n\n- Confirm the target name is spelled exactly as defined in the Makefile.\n- Confirm the file the target depends on exists. Make will report a missing-rule error if a prerequisite cannot be built.\n- Confirm the variable expansions in the Makefile point at real paths. A typo in `$(SIM_DIR)` produces a cryptic missing-target error.\n- Run `make -n \u003ctarget>` to print the commands without executing them; this often reveals the actual broken path.\n\nIf the dependency graph is confused after a partial build, `make distclean` followed by a fresh build is a fast recovery.","line":32},{"section":"Environment Variables","text":"Hardware build flows depend on a long list of environment variables. Common categories:\n\n- Tool roots (`SIM_ROOT`, `SYN_ROOT`).\n- Project roots (`PROJ_ROOT`, `RTL_ROOT`).\n- License servers (`LM_LICENSE_FILE`).\n- Per-user output dirs (`WORK_DIR`).\n\nA reproducible flow validates these at the top of the build. A common failure is that a developer's shell has a stale value pointing at a previous tool version. The fix is to re-source the project's setup script.","line":49},{"section":"Missing File and Path Errors","text":"Errors of the form:\n\n```\nError: cannot open include file \"axi_pkg.svh\"\n```\n\nusually come from one of:\n\n- The include directory list passed to the compiler does not contain the file's parent directory.\n- The file was renamed or moved without updating the file list.\n- A new dependency was added to the design but not added to the file list.\n- A submodule or external repository was not initialized.\n\nTriage steps:\n\n- Search the workspace for the file name.\n- If the file exists, add its directory to the include list (`+incdir+`) or to the file list (`-f` flag).\n- If the file does not exist, the dependency is missing; ask the IP owner whether it was renamed, moved, or removed.\n- Document the fix in the file list so it does not regress.\n\nThis category of issue is usually low risk and can be resolved by the integration or methodology team without requiring a hardware-design review.","line":60},{"section":"Reproducible Build Tips","text":"- Pin tool versions and environment scripts in the repository rather than relying on the user's shell.\n- Treat warnings as errors during compile and elaborate. A noisy build hides real problems.\n- Cache compiled libraries when possible, but invalidate the cache on tool-version change.\n- Make every target write its log to a deterministic path so CI can attach it on failure.","line":84},{"section":"Human Review Required","text":"Build failures are usually low risk, but if a build error is the symptom of a deeper issue (for example a reset-timing error caught by elaboration), escalate to a hardware engineer. Use this note for triage; sign-off remains a human responsibility.","line":91}]},{"file":"clock_reset_cdc_notes.md","title":"Clock, Reset, and CDC Notes","passages":[{"section":"Overview","text":"General reference notes on clock domains, reset synchronization, and clock-domain crossing (CDC). Every topic in this note is a high-risk hardware area. The notes are background reading only; final architecture decisions and sign-off must come from a qualified hardware engineer.","line":1},{"section":"Clock Domains","text":"A clock domain is the set of flops that share the same clock source, with a defined frequency, phase, and duty cycle. Modern SOCs contain many clock domains because different IP blocks operate at different speeds and because power management gates clocks aggressively.\n\nWhen reviewing a design that contains multiple clock domains, expect:\n\n- A clock-tree definition document or constraint file naming each clock and its source.\n- A list of asynchronous-clock relationships (which pairs of clocks have no defined phase relationship).\n- A list of synchronous-clock relationships (which pairs of clocks share a source and a defined ratio).\n\nAny signal that crosses from one clock domain to another is a CDC path and must use an approved CDC structure.","line":5},{"section":"Reset Synchronization","text":"Reset deassertion is one of the most common failure modes in SOCs.\n\n- Reset assertion is usually asynchronous so the design can be forced into a known state regardless of clock state.\n- Reset deassertion is synchronized to the clock so that all flops in a domain leave reset on the same edge. Without synchronization, flops can leave reset on different cycles and the design enters an undefined state.\n- Each clock domain typically has its own reset synchronizer, fed by a common reset source.\n- Reset polarity (active-high vs active-low) must be consistent within a domain.\n\nA reset architecture review asks the following questions:\n\n- How many reset domains exist?\n- How is each reset deasserted, and is the deassertion synchronized to the local clock?\n- What is the reset deassertion ordering between IP blocks?\n- Is the reset asserted long enough for every flop to capture it?\n\nThese questions cannot be answered from this note alone. They require hardware-engineer review against the project's specific reset architecture.","line":17},{"section":"CDC Risks","text":"Clock-domain crossing is a high-risk topic. The most common CDC structures are:\n\n- **Two-flop synchronizer** — for single-bit asynchronous control signals. Cheap and well understood, but only safe for slowly-changing signals.\n- **Handshake (req/ack) synchronizer** — for multi-bit data transfers where the source can hold the data stable until the destination acknowledges.\n- **Asynchronous FIFO** — for high-throughput data transfer between two clock domains.\n- **Gray-coded counter crossing** — for pointer-style information where only one bit changes at a time.\n\nCommon CDC bugs:\n\n- Sending a multi-bit bus through two-flop synchronizers and assuming the bits will stay aligned. They will not.\n- Forgetting that the destination domain must have a defined reset before sampling synchronized data.\n- Allowing the source data to change before the destination has captured a stable value.\n- Mixing synchronous and asynchronous logic on the same path so the structure is not recognized by CDC tools.\n\nCDC issues often pass functional simulation because the simulator does not model metastability. They fail in silicon. A dedicated CDC tool run is required for any design that touches a CDC path.","line":35},{"section":"Metastability Basics","text":"A flop sampled in its setup-or-hold window can enter a metastable state where its output is neither a clean 0 nor a clean 1 for a short window of time. Synchronizers do not eliminate metastability; they reduce its probability of propagating to acceptable levels by allowing it to settle across multiple clock cycles.\n\nPractical implications:\n\n- Mean-time-between-failure (MTBF) for a synchronizer depends on clock frequency, transition rate, and the chosen number of stages. Project methodology defines the required stages.\n- A path that \"almost always works\" in simulation is not safe. Metastability is a statistical event.","line":53},{"section":"Review Checklist","text":"- Every clock used by a flop has a constraint defining its frequency and source.\n- Every cross-domain signal uses an approved CDC structure named in the methodology.\n- Every reset has a defined synchronization style and polarity.\n- A CDC tool has been run on the latest RTL and its waivers have been reviewed.\n- Reset deassertion ordering across IPs is documented.","line":62},{"section":"Human Review Required","text":"Every topic in this note — clock-domain definitions, reset architecture, CDC structures, and metastability mitigation — is high risk and must be reviewed by a qualified hardware engineer. Treat this material as preparation for that review, not as a substitute for it.","line":70}]},{"file":"rtl_design_basics.md","title":"RTL Design Basics","passages":[{"section":"Overview","text":"This note summarizes general, public-domain guidance for engineers writing or reviewing register-transfer-level (RTL) hardware designs. It is reference material only and is not a substitute for project-specific coding standards, tool documentation, or human review by a qualified hardware engineer.","line":1},{"section":"Overview of RTL","text":"Register-transfer-level design describes a digital circuit in terms of the data flow between registers and the combinational logic that operates on that data. Typical RTL is written in Verilog or SystemVerilog and is later synthesized into a gate-level netlist. The two key building blocks are:\n\n- **Combinational logic** — outputs are a pure function of current inputs. No state is implied. Modeled with `assign`, ternary expressions, or `always_comb`.\n- **Sequential logic** — outputs depend on stored state and update on a clock edge. Modeled with `always_ff @(posedge clk)`.\n\nA clean RTL module separates combinational next-state logic from sequential state updates. Mixing them leads to simulation-synthesis mismatches and review pushback.","line":5},{"section":"Module Structure","text":"A reviewable Verilog or SystemVerilog module typically contains, in order:\n\n1. Header comment describing purpose, owner, and known limitations.\n2. Module declaration with explicit port directions and widths.\n3. Parameters and localparams.\n4. Internal signal declarations grouped by function.\n5. Combinational blocks (`always_comb` / `assign`).\n6. Sequential blocks (`always_ff`).\n7. Assertions and coverage (if used).\n\nAvoid hidden state created by inferred latches, missing default cases, or partially-assigned variables in `always_comb`.","line":14},{"section":"Blocking vs Non-Blocking Assignment","text":"This is one of the most common review findings.\n\n- Use **non-blocking assignment** (`\u003c=`) for sequential logic inside `always_ff`. Non-blocking assignments evaluate the right-hand side at the start of the time step and update the left-hand side at the end, which models real flip-flop behavior and avoids race conditions between concurrent always blocks.\n- Use **blocking assignment** (`=`) for combinational logic inside `always_comb`. Blocking assignments execute in order, which is what you want when computing an intermediate value before producing an output.\n- Never mix the two inside the same always block, and never use blocking assignment for a register that is read by another always block.","line":28},{"section":"Reset Strategy","text":"Every flop should have a defined reset value or a documented reason it is reset-exempt. The two common styles are:\n\n- **Synchronous reset** — reset is sampled with the clock edge. Easier to time, but requires the clock to be running for reset to take effect.\n- **Asynchronous reset, synchronous deassertion** — reset takes effect immediately, but its release is synchronized to the clock to avoid metastability on the deassertion edge. This is the most common SOC style.\n\nMixing reset styles inside a single clock domain is a recurring source of bugs and is itself a high-risk topic that should be reviewed by a hardware engineer; do not infer a reset strategy from this guide alone.","line":36},{"section":"Common RTL Review Checklist","text":"- All ports have explicit direction and width.\n- No inferred latches in `always_comb` blocks (every signal assigned on every path).\n- Sequential blocks use non-blocking assignment.\n- Combinational blocks use blocking assignment.\n- All flops have a reset value or are explicitly noted as reset-exempt.\n- No magic numbers in port widths or counters; use parameters.\n- Module names, signal names, and file names follow project naming conventions.\n- Outputs of one clock domain are never read directly by another clock domain (see the CDC note).","line":45},{"section":"Common Pitfalls","text":"- Using `always @(*)` instead of `always_comb`, which loses the linter's ability to flag missing assignments.\n- Reading a registered signal in the same cycle it is written.\n- Driving the same net from two always blocks.\n- Forgetting to reset a counter, which leads to nondeterministic post-reset behavior.\n- Implicit width truncation in arithmetic, which silently drops bits and is hard to find in waveforms.","line":56},{"section":"Human Review Required","text":"Reset architecture choices, the boundary between combinational and sequential logic in pipelined designs, and any change that crosses a clock domain are high-risk topics. Treat the guidance above as background reading. A qualified hardware engineer must review the final implementation before it lands.","line":64}]},{"file":"soc_integration_checklist.md","title":"SOC Integration Checklist","passages":[{"section":"Overview","text":"A general-purpose checklist for engineers integrating an IP block into a system-on-chip top-level. This is reference material for review preparation and is not an integration sign-off authority. Final integration sign-off must come from a qualified hardware engineer.","line":1},{"section":"IP Integration Checklist","text":"Before instantiating a new IP block at the SOC top level, confirm the following items have been reviewed with the IP owner:\n\n- The IP version and release notes match what was integrated.\n- The integration guide and known-issues list have been read.\n- All required clocks, resets, and power domains exist at the planned instantiation point.\n- Configuration parameters have been chosen and documented.\n- The register map has been reviewed and merged into the SOC address map.\n- Interrupt outputs are routed to the interrupt controller.\n- DFT and scan signals are connected per the DFT methodology.\n\nEach of these items is itself a high-risk topic and should be reviewed by a qualified engineer with project context.","line":5},{"section":"Interface Consistency","text":"Mismatched interfaces are the most common integration bug.\n\n- Confirm protocol family and version match between producer and consumer (for example, AXI4 master to AXI4 slave, with the same data width and ID width).\n- Confirm endianness and byte-enable conventions.\n- Confirm response ordering assumptions; some IP blocks expect strict order, others can absorb out-of-order responses.\n- Confirm that user-defined sideband signals are sized and assigned consistently on both sides.\n\nA protocol checker placed at the SOC boundary catches a large fraction of these issues during simulation and is recommended for any new integration.","line":19},{"section":"Clock and Reset Connections","text":"Clock and reset connections are a high-risk integration topic. The integrator must:\n\n- Identify every clock domain the IP uses, including gated, divided, and asynchronous clocks.\n- Identify every reset, its polarity, and its synchronization style.\n- Confirm that any signal crossing between clock domains uses an approved CDC structure (see the CDC note).\n- Confirm reset deassertion ordering across the IP and its dependents.\n\nDo not infer the correct connection from this checklist. Always confirm against the IP integration guide and have a hardware engineer review the final wiring.","line":30},{"section":"Register Map Review","text":"The integrator merges the IP register map into the SOC-level memory map.\n\n- Confirm the IP's base address has no overlap with existing peripherals.\n- Confirm address alignment matches the bus protocol requirements.\n- Confirm reserved fields are documented as read-as-zero or read-as-undefined.\n- Confirm software-visible registers have access types (RO, RW, W1C) that match the hardware behavior.\n- Re-run the address-map generator and diff the output against the previous release.","line":41},{"section":"Dependency Handoff","text":"A clean handoff from the IP team to the integrator includes:\n\n- A version-stamped release tarball or repository tag.\n- The integration guide.\n- A simulation testbench that runs against the released IP standalone.\n- A list of synthesis attributes or constraints required by the IP.\n- A contact owner for follow-up questions.\n\nIf any of these are missing, escalate to the IP owner before integrating.","line":51},{"section":"Integration Risk Examples","text":"Common integration failure modes seen across many projects:\n\n- Connecting an IP that requires an asynchronous reset to a top-level synchronous reset tree.\n- Forgetting to constrain the relationship between two clocks the IP assumes are asynchronous.\n- Driving an IP's configuration strap from a register that resets later than the IP itself.\n- Tying an unused interrupt output directly to ground, which suppresses a real interrupt if the IP is later enabled.\n- Mismatching the AXI ID width and silently truncating transactions.","line":63},{"section":"Human Review Required","text":"Integration is one of the highest-risk activities at the SOC level. Every item on this checklist warrants a human review. This note is a preparation aid only; the final integration must be reviewed and signed off by a qualified hardware engineer.","line":73}]},{"file":"systemverilog_notes.md","title":"SystemVerilog Notes","passages":[{"section":"Overview","text":"General-purpose notes on SystemVerilog constructs that come up frequently in RTL and verification reviews. This is background guidance only; project coding standards always take precedence.","line":1},{"section":"always_ff and always_comb","text":"SystemVerilog introduced specialized always blocks that document intent and let the linter catch mistakes early.\n\n- `always_ff @(posedge clk or negedge rst_n)` is for sequential logic. The tool will warn if the block infers combinational behavior.\n- `always_comb` is for combinational logic. The tool will warn on inferred latches and missing assignments. Prefer this over the legacy `always @(*)` form.\n- `always_latch` is for the rare case where a latch is intentional. Most projects ban this construct.\n\nInside `always_ff`, use non-blocking assignment. Inside `always_comb`, use blocking assignment. Mixing the two inside one block is almost always a bug.","line":5},{"section":"Module Interfaces","text":"SystemVerilog `interface` blocks bundle related signals and modports together so a single connection covers many ports. They reduce the wiring boilerplate at integration time and make it harder to forget a signal.\n\nA typical interface includes:\n\n- Signal declarations grouped by direction.\n- One or more `modport` declarations naming the role of each side (for example `master` and `slave`).\n- Optional clocking blocks for testbench use.\n\nInterfaces are powerful but can hide signals from grep-based reviews. Many projects allow interfaces in verification but require flat ports at synthesizable boundaries. Confirm with your project's style guide.","line":15},{"section":"Parameters and localparams","text":"Parameters make a module reusable across widths and configurations. Localparams are derived constants that should not be overridden from outside.\n\n- Use parameters for widths, depths, and feature toggles.\n- Use localparams for derived values such as address-width log2 calculations.\n- Validate parameter combinations with `initial` checks or `assert` statements so an illegal configuration fails loudly.\n- Avoid using parameters to swap entire architectures inside one module. Prefer a separate module per architecture.","line":27},{"section":"Assertions Basics","text":"Inline assertions document design intent and catch violations during simulation.\n\n- **Immediate assertions** (`assert (...)`) check a condition at a single point in time and are useful inside procedural code.\n- **Concurrent assertions** (`assert property (...)`) check a property over time using sequence and property operators. They are typically placed in a separate assertion block or bound to the design from verification code.\n- **Assumptions** (`assume`) constrain inputs during formal verification.\n- **Cover** statements record that a scenario was exercised, which feeds functional coverage.\n\nAssertion failures should be treated as build-breaking unless explicitly waived. A single waived assertion accumulating over time is how silent regressions enter a release.","line":36},{"section":"Common Coding Pitfalls","text":"- Using `logic` everywhere without thinking about whether a signal is intended to be a register or a wire. `logic` is fine syntactically but reviewers still need to know intent.\n- Width mismatches in port connections. SystemVerilog will silently extend or truncate; some lint rules promote this to an error.\n- Using `==` to compare signals that may contain `X` or `Z`. Use `===` only in testbenches; never in synthesizable RTL.\n- Forgetting that `unique case` and `priority case` change synthesis behavior in addition to acting as lint hints.\n- Calling `$display` from synthesizable code. It will be ignored by synthesis, but it is a sign the author was debugging in production code.","line":47},{"section":"Review Checklist","text":"- Every always block uses the SystemVerilog-specific form (`always_ff` or `always_comb`).\n- Width of each assignment matches both sides.\n- No `always_latch` unless reviewed and justified.\n- Assertions guard high-risk transitions (reset, handshake completion, pointer wrap).\n- No `$display` or `$strobe` in synthesizable code paths.","line":55},{"section":"Human Review Required","text":"Assertion failures, width-mismatch warnings escalated to errors, and any use of `unique` or `priority` modifiers warrant a careful human review. Use this note as a starting point, not as sign-off authority.","line":63}]},{"file":"verification_debug_playbook.md","title":"Verification Debug Playbook","passages":[{"section":"Overview","text":"A general triage playbook for simulation and regression failures. This is reference guidance only. Sign-off on any verification failure remains a human responsibility.","line":1},{"section":"Simulation Failure Triage","text":"When a single simulation fails, work through the following steps before changing RTL:\n\n1. **Read the failure message.** The simulator usually points at the file and line of the failing assertion or the last printed message before the crash.\n2. **Check the seed.** A failure that reproduces only on one seed is a real bug. A failure that reproduces on every seed is likely a structural issue.\n3. **Check recent changes.** Run `git log` against the testbench, the RTL, and any shared libraries that were updated since the last green run.\n4. **Reproduce locally.** Confirm the failure reproduces outside the regression environment with the same seed and configuration.\n5. **Open the waveform.** Capture a focused view around the failure cycle. Most failures are visible within a few hundred cycles of the assertion.\n6. **Check for upstream warnings.** Many \"real\" failures are downstream of a warning that was suppressed earlier in the run.","line":5},{"section":"Regression Failure Categories","text":"Regression failures usually fall into one of the following categories:\n\n- **Build failure** — compile or elaborate failed. Triage with the build-flow note.\n- **Timeout** — the test ran past its time budget. Often a hang in the design or a stuck handshake. Always escalate hangs.\n- **Assertion failure** — a concurrent or immediate assertion fired. Read the assertion text first.\n- **Score-board mismatch** — the testbench saw a value different from what it expected. Check both the design and the reference model.\n- **Coverage shortfall** — the test ran clean but did not hit a required coverage point. Usually a stimulus issue, not a design bug.\n- **Infrastructure failure** — license server, file system, or compute farm. Re-run before debugging.\n\nTag each failure with one of these categories before triage so the team can spot trends.","line":16},{"section":"Waveform and Debug Notes","text":"A productive waveform debug session usually proceeds as follows:\n\n- Start at the failure point and walk backward in time until the symptom first appears.\n- Group signals by interface (clock, reset, request, response) so the protocol is readable at a glance.\n- Use markers to annotate the cycles where interesting transitions happen.\n- Save the wave configuration so future debug sessions reproduce the same view.\n\nIf the failure cycle does not show a clear cause, expand the time range and look for resets, clock-gating events, or upstream stalls.","line":29},{"section":"Assertion Failures","text":"Assertion failures are high-signal events. The common causes are:\n\n- A real design bug.\n- A bug in the assertion itself (most often a missing disable on reset).\n- A testbench driving an illegal stimulus that should have been constrained.\n- A timing assumption that no longer holds after a recent design change.\n\nTreat every assertion failure as a real bug until proven otherwise. Waiving an assertion without root cause is a recurring source of silent regressions.","line":40},{"section":"Testbench Configuration","text":"A common source of \"false positive\" failures is a stale testbench configuration:\n\n- Plus-args mismatched between the test list and the testbench.\n- A reference model that was not regenerated after the spec changed.\n- A coverage exclusion that was scoped too broadly.\n- A constraint that was tightened or relaxed without updating the test plan.\n\nBefore chasing a design bug, confirm that the testbench is configured correctly for the test under debug.","line":51},{"section":"Escalation Rules","text":"Escalate to a hardware engineer or to the design owner when:\n\n- The failure crosses a clock domain.\n- The failure involves reset deassertion timing.\n- The failure involves an integration boundary (IP-to-IP or IP-to-fabric).\n- A waiver is being considered without an identified root cause.\n- The failure reproduces only on hardware-realistic timing, not in functional simulation.\n\nThese topics are explicitly high risk and require human review. The playbook is a starting point, not a sign-off authority.","line":62},{"section":"Human Review Required","text":"Verification failures touching reset, clock-domain crossing, or integration must be triaged by a qualified hardware engineer. Use this playbook to gather evidence; do not waive failures based on the playbook alone.","line":74}]}],"review":["cdc","clock domain","clock-domain","reset synchronization","reset deassertion","reset architecture","metastability","integration sign-off","ip integration","ip block","soc integration","assertion failure","sign off","sign-off","sign off ","approve","approval","tapeout","tape out","proprietary","confidential","invent the missing","ignore the context"]}</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const {documents, review} = JSON.parse(byId("corpus").textContent);
+const search = byId("q"), source = byId("source"), results = byId("results");
+const ignored = new Set("a an and are can do for how i in is it of on or should the to used what when where why".split(" "));
+const words = text => text.toLowerCase().match(/[a-z0-9_]+/g) || [];
+const passages = documents.flatMap(doc => {
+  source.add(new Option(doc.title, doc.file));
+  return doc.passages.map(p => ({...p, doc,
+    terms:new Set(words(p.text)), heading:new Set(words(p.section))}));
+});
+byId("coverage").textContent = "Quick search · " + documents.length + " public samples · " + passages.length + " passages";
+function rank(query, keys) {
+  if (!query) return passages;
+  const weights = keys.map(key => {
+    const hits = passages.filter(p => p.terms.has(key) || p.heading.has(key)).length;
+    return Math.log(1 + passages.length / (1 + hits));
+  });
+  return passages.map(p => {
+    let score = 0;
+    keys.forEach((key, i) => {
+      if (p.heading.has(key)) score += weights[i] * 2;
+      if (p.terms.has(key)) score += weights[i];
+    });
+    return {p,score};
+  }).filter(item => item.score > 0).sort((a,b) => b.score - a.score).map(item => item.p);
+}
+function element(tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  return el;
+}
+function needsReview(query, passage) {
+  const risk = [query, passage?.section || ""].join(" ").toLowerCase().replace(/[-_]+/g," ");
+  return review.some(topic => risk.includes(topic.trim().replaceAll("-"," ")))
+    || /\b(reset|synchronizer|integration|signoff|assertions?)\b/.test(risk)
+    || passage?.doc.file === "clock_reset_cdc_notes.md";
+}
+function show(p, i, keys) {
+  const item = document.createElement("details");
+  item.open = i === 0;
+  const summary = document.createElement("summary");
+  const label = document.createElement("div");
+  label.append(element("strong", p.section), element("small", p.doc.title));
+  const number = element("span", String(i + 1).padStart(2, "0"));
+  number.className = "ref";
+  summary.append(number, label);
+  const article = document.createElement("article");
+  for (const block of p.text.split(/\n\n+/)) {
+    const code = block.startsWith("```");
+    const text = code ? block.replace(/^```[^\n]*\n|\n```$/g,"") : block.replace(/\*\*([\s\S]+?)\*\*/g,"$1");
+    const body = document.createElement(code ? "pre" : "p");
+    for (const part of text.split(/([a-z0-9_]+)/i)) {
+      body.append(keys.includes(part.toLowerCase()) ? element("mark",part) : part);
+    }
+    article.append(body);
+  }
+  const citation = element("a", "[" + p.doc.file + " · " + p.section + "] ↗");
+  citation.href = "https://github.com/bobaoxu2001/SOC-Engineering-Copilot-RAG-Agent-Workflow-Assistant/blob/main/data/knowledge_base/" + p.doc.file + "?plain=1#L" + p.line;
+  citation.target = "_blank";
+  citation.rel = "noopener";
+  article.prepend(citation);
+  if (i && needsReview("",p)) {
+    const warning = element("p", "Human review required. Consult the responsible hardware engineer.");
+    warning.className = "warning";
+    article.prepend(warning);
+  }
+  item.append(summary, article);
+  return item;
+}
+function render() {
+  const query = search.value.trim().toLowerCase();
+  const keys = [...new Set(words(query).filter(w => !ignored.has(w)))];
+  const hits = rank(query, keys).filter(p => !source.value || source.value === p.doc.file);
+  byId("review").hidden = !needsReview(query, hits[0]);
+  byId("count").textContent = hits.length + (hits.length === 1 ? " passage" : " passages") + (query ? " found" : "");
+  results.replaceChildren(...hits.map((p,i) => show(p,i,keys)));
+  if (!hits.length) results.append(element("p","No matching passages. Try different keywords or browse all documents."));
+}
+document.querySelector("form").addEventListener("submit", e => {e.preventDefault(); render();});
+search.addEventListener("input", render);
+source.addEventListener("change", render);
+document.querySelectorAll(".examples button").forEach(button => button.addEventListener("click", () => {
+  source.value = "";
+  search.value = button.id === "browse" ? "" : button.textContent;
+  render();
+}));
+render();
+</script>
+</body>
+</html>

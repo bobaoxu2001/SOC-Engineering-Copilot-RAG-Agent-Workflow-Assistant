@@ -3,12 +3,15 @@
 [![CI](https://github.com/bobaoxu2001/SOC-Engineering-Copilot-RAG-Agent-Workflow-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/bobaoxu2001/SOC-Engineering-Copilot-RAG-Agent-Workflow-Assistant/actions/workflows/ci.yml)
 [![Live Demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://soc-ai-copilot.streamlit.app/)
 
-**Live Demo:** https://soc-ai-copilot.streamlit.app/
+[**Quick demo · instant document search**](https://bobaoxu2001.github.io/SOC-Engineering-Copilot-RAG-Agent-Workflow-Assistant/) · [**Full Streamlit app**](https://soc-ai-copilot.streamlit.app/)
+
 **GitHub:** https://github.com/bobaoxu2001/SOC-Engineering-Copilot-RAG-Agent-Workflow-Assistant
 
 > Portfolio-grade internal AI tooling project for engineering knowledge retrieval, cited RAG answers, and deterministic workflow triage. The knowledge base is synthetic and public-safe; this prototype is not a sign-off authority and does not use proprietary data.
 
-**Quick demo:** open the [live Streamlit app](https://soc-ai-copilot.streamlit.app/), run `streamlit run app.py` locally, or review the screenshots below.
+The [quick demo](https://bobaoxu2001.github.io/SOC-Engineering-Copilot-RAG-Agent-Workflow-Assistant/) searches 47 passages in six public sample documents directly in your browser. It includes source citations and human review warnings. You can also open [quick-demo/index.html](quick-demo/index.html) offline. For cited answers, dense and hybrid retrieval, workflow triage and evaluation, open the [full Streamlit app](https://soc-ai-copilot.streamlit.app/) or run `streamlit run app.py`.
+
+After installing the Python requirements, run `python -m scripts.build_quick_demo` to regenerate the standalone page from the six public files listed in the script. Run `python -m pytest tests/test_quick_demo.py` to verify the output and source references.
 
 ## At a glance
 
