@@ -1,4 +1,5 @@
-streamlit>=1.57,<2
+# Keep the hosted UI on the same Streamlit release as the browser checks.
+streamlit==1.69.0
 faiss-cpu>=1.7.4
 numpy>=1.24.0
 pandas>=2.0.0

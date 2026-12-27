@@ -35,6 +35,28 @@ def quick_demo(page, offline):
     assert not errors, errors
 
 
+def check_answers(frame):
+    """A fresh shell can still be attached to a stale retrieval backend."""
+    frame.get_by_role("tab", name="Ask Copilot").click(timeout=15000)
+    expect(frame.locator("body")).to_contain_text("Mock LLM (deterministic fallback)")
+    field = frame.get_by_role("textbox", name="Your question")
+    ask = frame.get_by_role("button", name="Ask Copilot", exact=True)
+
+    field.fill("Can you predict the weather in France?")
+    ask.click()
+    expect(frame.get_by_text("No sources cited.", exact=False).first).to_be_visible(timeout=30000)
+    expect(frame.locator(".citation")).to_have_count(0)
+    expect(frame.locator(".review-callout")).to_be_visible()
+
+    field.fill("What is a two-flop synchronizer used for?")
+    ask.click()
+    expect(frame.locator(".citation").filter(has_text="clock_reset_cdc_notes.md").first).to_be_visible(
+        timeout=30000
+    )
+    expect(frame.get_by_text("No sources cited.", exact=False)).to_have_count(0)
+    print("Verified mock answers: abstention without citations and a grounded CDC answer")
+
+
 def streamlit(page):
     page.goto(APP, wait_until="commit", timeout=40000)
     deadline = time.monotonic() + 130
@@ -56,6 +78,7 @@ def streamlit(page):
             frame.get_by_role("tab", name="Retrieval Inspector").click(timeout=15000)
             frame.get_by_role("button", name="Search index").click(timeout=15000)
             expect(frame.locator('[data-testid="stDataFrame"]').first).to_be_visible(timeout=30000)
+            check_answers(frame)
             return
         page.wait_for_timeout(500)
     raise AssertionError("Full demo did not finish rendering")
