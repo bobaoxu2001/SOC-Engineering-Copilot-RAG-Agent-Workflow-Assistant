@@ -8,7 +8,7 @@ Targeted to **NVIDIA JR2017063 — SOC AI Application Engineer, AI Services, Age
 
 - Built a **RAG + agent-workflow AI productivity prototype** for SOC/hardware engineering teams using Python, FAISS, sentence-transformers, and an OpenAI-compatible LLM interface with a deterministic mock fallback — all citations are grounded in a local knowledge base; high-risk hardware topics (CDC, reset, integration, assertion failures) always require human review.
 
-- Designed a **quantitative evaluation harness** with retrieval hit rate (95%), MRR, citation coverage, Grounded Answer Rate (90%), out-of-scope safety accuracy, and a full workflow triage accuracy suite (classification 100%, escalation 100%) over held-out eval sets.
+- Designed a **quantitative evaluation harness** measuring retrieval rank, explicit source citations, review routing and workflow triage across 26 synthetic questions and 12 sample logs.
 
 - Shipped a **FastAPI service layer** (`/health`, `/ask`, `/retrieve`, `/triage`, `/evaluate`) over the existing RAG + agent modules, enabling downstream integration with internal engineering tooling pipelines.
 
@@ -25,7 +25,7 @@ Portfolio project · Python · FAISS · Streamlit · FastAPI · sentence-transfo
 
 - Shipped a **FastAPI service layer** (five endpoints: `/health`, `/ask`, `/retrieve`, `/triage`, `/evaluate`) that exposes the same RAG and agent capabilities for programmatic access by CI pipelines or other internal tools; includes a 9-test suite using FastAPI TestClient.
 
-- Implemented a **custom evaluation framework** with two held-out sets (20 QA questions, 8 triage cases) measuring retrieval hit rate, MRR, citation coverage, Grounded Answer Rate / Citation Faithfulness, out-of-scope handling accuracy, and triage classification + escalation accuracy; baseline results: 95% QA hit rate, 90% grounded-answer rate, 100% workflow classification and escalation accuracy.
+- Implemented a **custom evaluation framework** using 20 in-scope questions, 6 safety requests and 12 triage cases. Separated retrieval hits from explicit citations, tested refusals and measured review recall alongside total review volume.
 
 - Applied **safety-first reliability patterns**: deterministic mock LLM fallback for offline demos, confidence-threshold gating, mandatory human-review on CDC / reset / integration / assertion topics, and refusal / insufficient-context handling for sign-off and proprietary-data requests.
 

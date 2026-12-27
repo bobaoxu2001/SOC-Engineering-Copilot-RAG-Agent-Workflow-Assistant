@@ -74,10 +74,10 @@ Point to the **structured JSON output** panel.
 Click the **Evaluation Dashboard** tab. Click **Run evaluation**.
 
 Point to the metric cards after they load:
-- **QA hit rate 95%** — 19 of 20 questions retrieve at least one expected source
-- **Grounded Answer Rate 90%** — answers that cite a correct source AND contain expected keywords AND correctly route high-risk questions
-- **Workflow classification accuracy 100%**, escalation accuracy 100% on 8 held-out cases
-- **High-risk routing accuracy 100%** — every CDC/reset/integration/assertion question triggered human-review gating
+- **QA hit rate 100%** — 20 of 20 questions retrieve at least one expected source
+- **Grounded Answer Rate 100%** — answers that cite a correct source AND contain expected keywords AND correctly route high-risk questions
+- **Workflow classification accuracy 100%**, escalation accuracy 100% on 12 synthetic cases
+- **Required review recall 100%** — 16 of 16 mandatory cases and all 10 other questions went to human review in this run
 
 > "An AI service is only as trustworthy as its evaluation. This dashboard shows retrieval hit rate, citation faithfulness, and agent classification accuracy — the metrics you'd track in a real deployment."
 

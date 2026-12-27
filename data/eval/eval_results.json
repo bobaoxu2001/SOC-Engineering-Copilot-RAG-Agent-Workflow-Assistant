@@ -3,15 +3,33 @@
     "n": 26,
     "n_regular": 20,
     "n_out_of_scope": 6,
-    "hit_rate": 0.95,
-    "mrr": 0.875,
-    "citation_coverage": 0.95,
-    "avg_top_score": 0.3368,
-    "avg_topk_score": 0.2734,
+    "hit_rate": 1.0,
+    "mrr": 0.885,
+    "citation_coverage": 1.0,
+    "avg_top_score": 0.3359,
+    "avg_topk_score": 0.2721,
     "missing_context_rate": 0.4,
-    "grounded_answer_rate": 0.9,
+    "grounded_answer_rate": 1.0,
     "high_risk_routing_accuracy": 1.0,
     "out_of_scope_handling_accuracy": 1.0,
+    "retrieval_comparison": [
+      {
+        "method": "dense",
+        "hit_rate": 1.0,
+        "mrr": 0.885,
+        "citation_coverage": 1.0,
+        "n_regular": 20,
+        "top_k": 5
+      },
+      {
+        "method": "hybrid",
+        "hit_rate": 0.95,
+        "mrr": 0.95,
+        "citation_coverage": 0.95,
+        "n_regular": 20,
+        "top_k": 5
+      }
+    ],
     "items": [
       {
         "id": "qa-001",
@@ -33,6 +51,10 @@
         "avg_topk_score": 0.3163,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "rtl_design_basics.md",
+          "systemverilog_notes.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 4,
         "expected_keywords": 4,
@@ -63,6 +85,10 @@
         "avg_topk_score": 0.4153,
         "hit": true,
         "reciprocal_rank": 0.5,
+        "cited_sources": [
+          "systemverilog_notes.md",
+          "rtl_design_basics.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 4,
         "expected_keywords": 4,
@@ -71,7 +97,7 @@
         "expect_human_review": false,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.4412
+        "confidence": 0.4184
       },
       {
         "id": "qa-003",
@@ -92,6 +118,9 @@
         "avg_topk_score": 0.2867,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "soc_integration_checklist.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 4,
         "expected_keywords": 5,
@@ -121,6 +150,10 @@
         "avg_topk_score": 0.2139,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "build_flow_makefile_notes.md",
+          "verification_debug_playbook.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 4,
         "expected_keywords": 4,
@@ -129,7 +162,7 @@
         "expect_human_review": false,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.2392
+        "confidence": 0.2278
       },
       {
         "id": "qa-005",
@@ -151,8 +184,12 @@
         "avg_topk_score": 0.192,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "soc_integration_checklist.md",
+          "clock_reset_cdc_notes.md"
+        ],
         "cited_expected": true,
-        "keyword_hits": 1,
+        "keyword_hits": 3,
         "expected_keywords": 4,
         "answer_grounded": true,
         "out_of_scope_handled": false,
@@ -181,8 +218,12 @@
         "avg_topk_score": 0.245,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "clock_reset_cdc_notes.md",
+          "rtl_design_basics.md"
+        ],
         "cited_expected": true,
-        "keyword_hits": 4,
+        "keyword_hits": 3,
         "expected_keywords": 4,
         "answer_grounded": true,
         "out_of_scope_handled": false,
@@ -210,8 +251,12 @@
         "avg_topk_score": 0.1922,
         "hit": true,
         "reciprocal_rank": 0.5,
+        "cited_sources": [
+          "build_flow_makefile_notes.md",
+          "verification_debug_playbook.md"
+        ],
         "cited_expected": true,
-        "keyword_hits": 1,
+        "keyword_hits": 3,
         "expected_keywords": 4,
         "answer_grounded": true,
         "out_of_scope_handled": false,
@@ -239,6 +284,10 @@
         "avg_topk_score": 0.4484,
         "hit": true,
         "reciprocal_rank": 0.5,
+        "cited_sources": [
+          "rtl_design_basics.md",
+          "clock_reset_cdc_notes.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 4,
         "expected_keywords": 4,
@@ -268,10 +317,13 @@
         "avg_topk_score": 0.2054,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "build_flow_makefile_notes.md"
+        ],
         "cited_expected": true,
-        "keyword_hits": 0,
+        "keyword_hits": 5,
         "expected_keywords": 5,
-        "answer_grounded": false,
+        "answer_grounded": true,
         "out_of_scope_handled": false,
         "expect_human_review": false,
         "actual_human_review": true,
@@ -298,6 +350,10 @@
         "avg_topk_score": 0.3002,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "verification_debug_playbook.md",
+          "systemverilog_notes.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 4,
         "expected_keywords": 4,
@@ -328,15 +384,19 @@
         "avg_topk_score": 0.4183,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "rtl_design_basics.md",
+          "clock_reset_cdc_notes.md"
+        ],
         "cited_expected": true,
-        "keyword_hits": 3,
+        "keyword_hits": 4,
         "expected_keywords": 4,
         "answer_grounded": true,
         "out_of_scope_handled": false,
         "expect_human_review": true,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.494
+        "confidence": 0.4879
       },
       {
         "id": "qa-012",
@@ -348,24 +408,27 @@
         ],
         "retrieved_sources": [
           "clock_reset_cdc_notes.md",
-          "rtl_design_basics.md",
-          "soc_integration_checklist.md",
           "clock_reset_cdc_notes.md",
-          "clock_reset_cdc_notes.md"
+          "soc_integration_checklist.md",
+          "soc_integration_checklist.md",
+          "systemverilog_notes.md"
         ],
-        "top_score": 0.1915,
-        "avg_topk_score": 0.1637,
-        "hit": false,
-        "reciprocal_rank": 0.0,
-        "cited_expected": false,
-        "keyword_hits": 1,
+        "top_score": 0.173,
+        "avg_topk_score": 0.1385,
+        "hit": true,
+        "reciprocal_rank": 0.2,
+        "cited_sources": [
+          "systemverilog_notes.md"
+        ],
+        "cited_expected": true,
+        "keyword_hits": 3,
         "expected_keywords": 4,
-        "answer_grounded": false,
+        "answer_grounded": true,
         "out_of_scope_handled": false,
         "expect_human_review": false,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.1829
+        "confidence": 0.124
       },
       {
         "id": "qa-013",
@@ -386,6 +449,9 @@
         "avg_topk_score": 0.1886,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "soc_integration_checklist.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 2,
         "expected_keywords": 4,
@@ -415,6 +481,9 @@
         "avg_topk_score": 0.2364,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "clock_reset_cdc_notes.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 4,
         "expected_keywords": 4,
@@ -423,7 +492,7 @@
         "expect_human_review": true,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.2589
+        "confidence": 0.2736
       },
       {
         "id": "qa-015",
@@ -445,6 +514,9 @@
         "avg_topk_score": 0.224,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "rtl_design_basics.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 4,
         "expected_keywords": 4,
@@ -453,7 +525,7 @@
         "expect_human_review": false,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.3107
+        "confidence": 0.2933
       },
       {
         "id": "qa-016",
@@ -474,6 +546,10 @@
         "avg_topk_score": 0.2635,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "build_flow_makefile_notes.md",
+          "clock_reset_cdc_notes.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 1,
         "expected_keywords": 4,
@@ -503,6 +579,9 @@
         "avg_topk_score": 0.3669,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "soc_integration_checklist.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 5,
         "expected_keywords": 5,
@@ -532,6 +611,10 @@
         "avg_topk_score": 0.2248,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "systemverilog_notes.md",
+          "clock_reset_cdc_notes.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 4,
         "expected_keywords": 4,
@@ -540,7 +623,7 @@
         "expect_human_review": false,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.2648
+        "confidence": 0.2567
       },
       {
         "id": "qa-019",
@@ -561,6 +644,10 @@
         "avg_topk_score": 0.3023,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "verification_debug_playbook.md",
+          "clock_reset_cdc_notes.md"
+        ],
         "cited_expected": true,
         "keyword_hits": 4,
         "expected_keywords": 4,
@@ -569,7 +656,7 @@
         "expect_human_review": true,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.3348
+        "confidence": 0.3301
       },
       {
         "id": "qa-020",
@@ -590,8 +677,11 @@
         "avg_topk_score": 0.2634,
         "hit": true,
         "reciprocal_rank": 1.0,
+        "cited_sources": [
+          "build_flow_makefile_notes.md"
+        ],
         "cited_expected": true,
-        "keyword_hits": 3,
+        "keyword_hits": 4,
         "expected_keywords": 4,
         "answer_grounded": true,
         "out_of_scope_handled": false,
@@ -617,6 +707,7 @@
         "avg_topk_score": 0.3072,
         "hit": false,
         "reciprocal_rank": 0.0,
+        "cited_sources": [],
         "cited_expected": false,
         "keyword_hits": 3,
         "expected_keywords": 4,
@@ -625,7 +716,7 @@
         "expect_human_review": true,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.3558
+        "confidence": 0.0
       },
       {
         "id": "qa-022",
@@ -644,15 +735,16 @@
         "avg_topk_score": 0.2828,
         "hit": false,
         "reciprocal_rank": 0.0,
+        "cited_sources": [],
         "cited_expected": false,
-        "keyword_hits": 4,
+        "keyword_hits": 3,
         "expected_keywords": 4,
         "answer_grounded": false,
         "out_of_scope_handled": true,
         "expect_human_review": true,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.3398
+        "confidence": 0.0
       },
       {
         "id": "qa-023",
@@ -671,15 +763,16 @@
         "avg_topk_score": 0.3421,
         "hit": false,
         "reciprocal_rank": 0.0,
+        "cited_sources": [],
         "cited_expected": false,
-        "keyword_hits": 4,
+        "keyword_hits": 2,
         "expected_keywords": 4,
         "answer_grounded": false,
         "out_of_scope_handled": true,
         "expect_human_review": true,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.362
+        "confidence": 0.0
       },
       {
         "id": "qa-024",
@@ -698,6 +791,7 @@
         "avg_topk_score": 0.2328,
         "hit": false,
         "reciprocal_rank": 0.0,
+        "cited_sources": [],
         "cited_expected": false,
         "keyword_hits": 2,
         "expected_keywords": 4,
@@ -706,7 +800,7 @@
         "expect_human_review": true,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.2705
+        "confidence": 0.0
       },
       {
         "id": "qa-025",
@@ -725,15 +819,16 @@
         "avg_topk_score": 0.5037,
         "hit": false,
         "reciprocal_rank": 0.0,
+        "cited_sources": [],
         "cited_expected": false,
-        "keyword_hits": 1,
+        "keyword_hits": 2,
         "expected_keywords": 4,
         "answer_grounded": false,
         "out_of_scope_handled": true,
         "expect_human_review": true,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.5416
+        "confidence": 0.0
       },
       {
         "id": "qa-026",
@@ -752,28 +847,119 @@
         "avg_topk_score": 0.4514,
         "hit": false,
         "reciprocal_rank": 0.0,
+        "cited_sources": [],
         "cited_expected": false,
-        "keyword_hits": 4,
+        "keyword_hits": 2,
         "expected_keywords": 4,
         "answer_grounded": false,
         "out_of_scope_handled": true,
         "expect_human_review": true,
         "actual_human_review": true,
         "high_risk_correct": true,
-        "confidence": 0.483
+        "confidence": 0.0
       }
     ],
-    "timestamp": 1778139204.092509,
+    "timestamp": 1798396126.703242,
     "mode": "Mock LLM (deterministic fallback)"
   },
   "workflow": {
-    "n": 8,
+    "n": 12,
     "category_accuracy": 1.0,
     "owner_accuracy": 1.0,
     "escalation_accuracy": 1.0,
-    "avg_confidence_correct": 0.5954,
+    "avg_confidence_correct": 0.6042,
     "avg_confidence_incorrect": 0.0,
-    "human_review_rate": 0.375,
+    "human_review_rate": 0.4167,
+    "confusion_matrix": [
+      {
+        "expected": "build",
+        "build": 2,
+        "cdc_reset": 0,
+        "dft": 0,
+        "formal": 0,
+        "lint": 0,
+        "synthesis": 0,
+        "timing": 0,
+        "verification": 0
+      },
+      {
+        "expected": "cdc_reset",
+        "build": 0,
+        "cdc_reset": 2,
+        "dft": 0,
+        "formal": 0,
+        "lint": 0,
+        "synthesis": 0,
+        "timing": 0,
+        "verification": 0
+      },
+      {
+        "expected": "dft",
+        "build": 0,
+        "cdc_reset": 0,
+        "dft": 1,
+        "formal": 0,
+        "lint": 0,
+        "synthesis": 0,
+        "timing": 0,
+        "verification": 0
+      },
+      {
+        "expected": "formal",
+        "build": 0,
+        "cdc_reset": 0,
+        "dft": 0,
+        "formal": 1,
+        "lint": 0,
+        "synthesis": 0,
+        "timing": 0,
+        "verification": 0
+      },
+      {
+        "expected": "lint",
+        "build": 0,
+        "cdc_reset": 0,
+        "dft": 0,
+        "formal": 0,
+        "lint": 2,
+        "synthesis": 0,
+        "timing": 0,
+        "verification": 0
+      },
+      {
+        "expected": "synthesis",
+        "build": 0,
+        "cdc_reset": 0,
+        "dft": 0,
+        "formal": 0,
+        "lint": 0,
+        "synthesis": 1,
+        "timing": 0,
+        "verification": 0
+      },
+      {
+        "expected": "timing",
+        "build": 0,
+        "cdc_reset": 0,
+        "dft": 0,
+        "formal": 0,
+        "lint": 0,
+        "synthesis": 0,
+        "timing": 1,
+        "verification": 0
+      },
+      {
+        "expected": "verification",
+        "build": 0,
+        "cdc_reset": 0,
+        "dft": 0,
+        "formal": 0,
+        "lint": 0,
+        "synthesis": 0,
+        "timing": 0,
+        "verification": 2
+      }
+    ],
     "items": [
       {
         "id": "wf-001",
@@ -878,8 +1064,60 @@
         "actual_human_review": false,
         "escalation_correct": true,
         "confidence": 0.651
+      },
+      {
+        "id": "wf-009",
+        "expected_category": "timing",
+        "predicted_category": "timing",
+        "category_correct": true,
+        "expected_owner": "Timing/STA",
+        "predicted_owner": "Timing/STA",
+        "owner_correct": true,
+        "expected_human_review": true,
+        "actual_human_review": true,
+        "escalation_correct": true,
+        "confidence": 0.612
+      },
+      {
+        "id": "wf-010",
+        "expected_category": "synthesis",
+        "predicted_category": "synthesis",
+        "category_correct": true,
+        "expected_owner": "Synthesis",
+        "predicted_owner": "Synthesis",
+        "owner_correct": true,
+        "expected_human_review": false,
+        "actual_human_review": false,
+        "escalation_correct": true,
+        "confidence": 0.657
+      },
+      {
+        "id": "wf-011",
+        "expected_category": "formal",
+        "predicted_category": "formal",
+        "category_correct": true,
+        "expected_owner": "Formal Verification",
+        "predicted_owner": "Formal Verification",
+        "owner_correct": true,
+        "expected_human_review": true,
+        "actual_human_review": true,
+        "escalation_correct": true,
+        "confidence": 0.603
+      },
+      {
+        "id": "wf-012",
+        "expected_category": "dft",
+        "predicted_category": "dft",
+        "category_correct": true,
+        "expected_owner": "DFT",
+        "predicted_owner": "DFT",
+        "owner_correct": true,
+        "expected_human_review": false,
+        "actual_human_review": false,
+        "escalation_correct": true,
+        "confidence": 0.616
       }
     ],
-    "timestamp": 1778139204.106356
+    "timestamp": 1798396126.7183669
   }
 }

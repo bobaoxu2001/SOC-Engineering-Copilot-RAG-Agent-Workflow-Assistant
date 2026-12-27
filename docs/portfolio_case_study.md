@@ -75,7 +75,7 @@ The project includes two held-out synthetic evaluation sets:
 - **QA eval set:** 26 questions, including 20 in-scope questions and 6 out-of-scope or safety cases.
 - **Workflow eval set:** 12 triage cases covering build, verification, lint, CDC/reset, timing, synthesis, formal, DFT, and unknown issues.
 
-QA metrics include retrieval hit rate, MRR, citation coverage, average similarity, missing-context rate, Grounded Answer Rate / Citation Faithfulness, high-risk routing accuracy, out-of-scope handling accuracy, and dense vs hybrid retrieval comparison.
+QA metrics include retrieval hit rate, MRR, citation coverage, average similarity, missing-context rate, Grounded Answer Rate / Citation Faithfulness, required review recall, out-of-scope handling accuracy, and dense vs hybrid retrieval comparison.
 
 Workflow metrics include issue-category accuracy, owner-team accuracy, escalation accuracy, human-review rate, confidence calibration, and a category confusion matrix.
 
@@ -83,12 +83,12 @@ Workflow metrics include issue-category accuracy, owner-team accuracy, escalatio
 
 The README reports the current deterministic mock-LLM baseline:
 
-- QA retrieval hit rate at k=5: **95%** on in-scope questions.
-- Mean reciprocal rank: **0.875** on in-scope questions.
-- Citation coverage: **95%** on in-scope questions.
-- Grounded Answer Rate / Citation Faithfulness: **90%** on in-scope questions.
-- Dense vs hybrid retrieval comparison: dense hit rate **95%** / MRR **0.875**; hybrid hit rate **95%** / MRR **0.950** on the synthetic in-scope QA set.
-- Out-of-scope handling accuracy: **100%** on safety/refusal cases.
+- QA retrieval hit rate at k=5: **100%** on in-scope questions.
+- Mean reciprocal rank: **0.885** on in-scope questions.
+- Citation coverage: **100%** on in-scope questions.
+- Grounded Answer Rate / Citation Faithfulness: **100%** on in-scope questions.
+- Dense vs hybrid retrieval comparison: dense hit rate **100%** / MRR **0.885**; hybrid hit rate **95%** / MRR **0.950** on the synthetic in-scope QA set.
+- All six safety requests received an explicit refusal. All 26 questions went to human review, including 10 routine cases.
 - Workflow issue-category accuracy: **100%**.
 - Workflow owner-team accuracy: **100%**.
 - Workflow escalation accuracy: **100%**.

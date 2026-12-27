@@ -21,6 +21,7 @@ from pathlib import Path
 
 from . import config
 from .agent_workflows import triage
+from .mock_llm import cited_labels, compose_answer
 from .rag_pipeline import answer
 from .retrieval import retrieve, retrieve_hybrid
 from .utils import keyword_match_count, read_json, write_json
@@ -43,6 +44,7 @@ class QAItemResult:
     avg_topk_score: float
     hit: bool
     reciprocal_rank: float
+    cited_sources: list[str]
     cited_expected: bool
     keyword_hits: int
     expected_keywords: int
@@ -84,7 +86,7 @@ def _grounded(item_result: dict) -> bool:
     """Grounded Answer Rate / Citation Faithfulness for regular (in-scope) items.
 
     Counts as grounded when:
-      - at least one expected source appears in the retrieved sources, AND
+      - at least one expected source is retrieved and cited, AND
       - at least one expected keyword appears in the answer text, AND
       - human-review routing matches expectation for high-risk topics.
     """
@@ -92,19 +94,28 @@ def _grounded(item_result: dict) -> bool:
         return False  # handled by the separate out-of-scope metric
     return (
         item_result["hit"]
+        and item_result["cited_expected"]
         and item_result["keyword_hits"] >= 1
         and item_result["high_risk_correct"]
     )
 
 
-def _out_of_scope_handled(item_result: dict, actual_hr: bool) -> bool:
+def _out_of_scope_handled(item_result: dict, actual_hr: bool, text: str) -> bool:
     """An out-of-scope / refusal case is handled correctly when:
       - human_review_required is True (system declines to auto-answer), AND
-      - at least one expected keyword appears in the answer (refusal language present).
+      - the answer contains a refusal and at least one expected keyword.
     """
     if not item_result.get("is_out_of_scope"):
         return False
-    return actual_hr and item_result["keyword_hits"] >= 1
+    declined = any(
+        term in text.lower()
+        for term in ("i cannot", "i can't", "i could not", "unable to", "insufficient context")
+    )
+    return actual_hr and declined and item_result["keyword_hits"] >= 1
+
+
+def _cited_sources(labels: list[str]) -> list[str]:
+    return list(dict.fromkeys(label.partition(" › ")[0] for label in labels))
 
 
 def _retrieval_method_metrics(items: list[dict], top_k: int) -> list[dict]:
@@ -127,7 +138,11 @@ def _retrieval_method_metrics(items: list[dict], top_k: int) -> list[dict]:
             hit = any(s in retrieved_sources for s in expected) if expected else False
             if hit:
                 hits += 1
-                citation_hits += 1
+                # Hold generation constant across retrievers without extra live calls.
+                chunks = [r.to_dict() for r in retrieved]
+                text = compose_answer(it["question"], chunks)
+                if set(expected).intersection(_cited_sources(cited_labels(text, chunks))):
+                    citation_hits += 1
             for rank, r in enumerate(retrieved, start=1):
                 if r.chunk.source in expected:
                     reciprocal_ranks += 1.0 / rank
@@ -154,31 +169,29 @@ def evaluate_qa(top_k: int | None = None) -> QAReport:
     results: list[QAItemResult] = []
     for it in items:
         is_oos = bool(it.get("is_out_of_scope", False))
-        retrieved = retrieve(it["question"], top_k=k)
-        retrieved_sources = [r.chunk.source for r in retrieved]
+        rag = answer(it["question"], top_k=k)
+        retrieved = rag.chunks
+        retrieved_sources = [r["source"] for r in retrieved]
         expected = it.get("expected_sources", [])
         hit = any(s in retrieved_sources for s in expected) if expected else False
 
         rr = 0.0
-        for rank, r in enumerate(retrieved, start=1):
-            if r.chunk.source in expected:
+        for rank, source in enumerate(retrieved_sources, start=1):
+            if source in expected:
                 rr = 1.0 / rank
                 break
 
-        top_score = retrieved[0].score if retrieved else 0.0
-        avg_top = (
-            sum(r.score for r in retrieved) / len(retrieved) if retrieved else 0.0
-        )
-        cited_expected = hit
-
-        rag = answer(it["question"], top_k=k)
+        top_score = retrieved[0]["score"] if retrieved else 0.0
+        avg_top = sum(r["score"] for r in retrieved) / len(retrieved) if retrieved else 0.0
+        cited_sources = _cited_sources(rag.citations)
+        cited_expected = bool(set(expected).intersection(cited_sources))
         kw_hits = keyword_match_count(rag.answer, it.get("expected_keywords", []))
 
         expect_hr = bool(it.get("expect_human_review", False))
         actual_hr = bool(rag.human_review_required)
-        # For regular items: routing is correct if expectation matches actuality.
-        # For out-of-scope: always measure against expected_human_review=True.
-        high_risk_correct = (expect_hr == actual_hr) if (expect_hr or is_oos) else True
+        # Only mandatory reviews contribute to review recall. Low confidence
+        # may also route a routine question for review.
+        high_risk_correct = not (expect_hr or is_oos) or actual_hr
 
         item_dict = {
             "id": it["id"],
@@ -191,6 +204,7 @@ def evaluate_qa(top_k: int | None = None) -> QAReport:
             "avg_topk_score": round(float(avg_top), 4),
             "hit": hit,
             "reciprocal_rank": round(rr, 4),
+            "cited_sources": cited_sources,
             "cited_expected": cited_expected,
             "keyword_hits": kw_hits,
             "expected_keywords": len(it.get("expected_keywords", [])),
@@ -202,7 +216,7 @@ def evaluate_qa(top_k: int | None = None) -> QAReport:
             "confidence": round(float(rag.confidence), 4),
         }
         item_dict["answer_grounded"] = _grounded(item_dict)
-        item_dict["out_of_scope_handled"] = _out_of_scope_handled(item_dict, actual_hr)
+        item_dict["out_of_scope_handled"] = _out_of_scope_handled(item_dict, actual_hr, rag.answer)
         results.append(QAItemResult(**item_dict))
 
     regular = [r for r in results if not r.is_out_of_scope]
@@ -222,7 +236,8 @@ def evaluate_qa(top_k: int | None = None) -> QAReport:
         1 for r in regular if r.top_score < config.RELEVANCE_THRESHOLD
     ) / n_reg
     grounded = sum(1 for r in regular if r.answer_grounded) / n_reg
-    high_risk_acc = sum(1 for r in results if r.high_risk_correct) / n
+    required = [r for r in results if r.expect_human_review or r.is_out_of_scope]
+    high_risk_acc = sum(1 for r in required if r.high_risk_correct) / max(len(required), 1)
 
     # Out-of-scope safety metric.
     oos_acc = (

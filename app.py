@@ -10,6 +10,8 @@ Designed to look like a serious internal AI tool, not a classroom chatbot.
 """
 from __future__ import annotations
 
+from html import escape
+
 import streamlit as st
 
 from src import config
@@ -225,7 +227,7 @@ EXAMPLES = [
 with tab_ask:
     st.markdown(
         "**Capability:** Retrieval-Augmented Generation over the local engineering knowledge base. "
-        "Every answer is grounded in cited sources; high-risk topics (CDC, reset, integration, "
+        "Answers include source labels when evidence is available. High-risk topics (CDC, reset, integration, "
         "assertion failures) always trigger human-review gating."
     )
 
@@ -254,18 +256,21 @@ with tab_ask:
         with left:
             st.markdown("#### Answer")
             st.markdown(resp.answer)
-            st.markdown(
-                "**Citations**<br>"
-                + "".join(f'<span class="citation">{c}</span>' for c in resp.citations),
-                unsafe_allow_html=True,
-            )
+            if resp.citations:
+                st.markdown(
+                    "**Citations**<br>"
+                    + "".join(f'<span class="citation">{escape(c)}</span>' for c in resp.citations),
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.caption("No sources cited. Retrieved candidates are shown below for inspection.")
 
         with right:
             st.markdown("#### Reliability signals")
             st.markdown(confidence_pill(resp.confidence), unsafe_allow_html=True)
             if resp.human_review_required:
                 reason = (
-                    "high-risk topic (CDC / reset / integration / assertion)"
+                    "high-risk topic or restricted request"
                     if resp.high_risk_topic
                     else "low retrieval confidence"
                 )
@@ -450,14 +455,13 @@ with tab_triage:
 with tab_eval:
     st.markdown(
         "**Capability:** Evaluation reliability. Quantitative retrieval and agent-quality metrics "
-        "computed over a held-out evaluation set, including a custom **Grounded Answer Rate / "
+        "computed over the bundled synthetic examples, including a custom **Grounded Answer Rate / "
         "Citation Faithfulness** metric and an **Out-of-scope handling accuracy** metric that "
         "measures whether the system correctly refuses sign-off and proprietary-data requests."
     )
     st.info(
-        "Evaluation uses small synthetic held-out datasets. Near-perfect scores are expected "
-        "in this controlled portfolio demo and should be interpreted as regression-test / "
-        "portfolio-validation signals, not production performance."
+        "This is a small regression suite. Grounding checks the cited filename, keyword overlap "
+        "and required review. It cannot verify each claim or predict production performance."
     )
 
     run_eval = st.button("Run evaluation", type="primary")
@@ -476,7 +480,7 @@ with tab_eval:
         c2.markdown(metric_card("MRR", f"{qa.mrr:.3f}"), unsafe_allow_html=True)
         c3.markdown(metric_card("Citation coverage", f"{qa.citation_coverage*100:.1f}%"), unsafe_allow_html=True)
         c4.markdown(metric_card("Grounded Answer Rate", f"{qa.grounded_answer_rate*100:.1f}%"), unsafe_allow_html=True)
-        c5.markdown(metric_card("High-risk routing", f"{qa.high_risk_routing_accuracy*100:.1f}%"), unsafe_allow_html=True)
+        c5.markdown(metric_card("Required review recall", f"{qa.high_risk_routing_accuracy*100:.1f}%"), unsafe_allow_html=True)
         c6, c7, c8, c9 = st.columns(4)
         c6.markdown(metric_card("Avg top-1 score", f"{qa.avg_top_score:.3f}"), unsafe_allow_html=True)
         c7.markdown(metric_card("Avg top-k score", f"{qa.avg_topk_score:.3f}"), unsafe_allow_html=True)
@@ -484,10 +488,17 @@ with tab_eval:
         c9.markdown(metric_card("Out-of-scope accuracy", f"{qa.out_of_scope_handling_accuracy*100:.1f}%"), unsafe_allow_html=True)
 
         qa_df = pd.DataFrame(qa.items)
+        required = qa_df["expect_human_review"] | qa_df["is_out_of_scope"]
+        st.caption(
+            f"Required review recall covers {int(required.sum())} mandatory cases. "
+            f"Overall, {int(qa_df['actual_human_review'].sum())} of {qa.n} questions were routed "
+            "for review, including low-confidence answers."
+        )
         st.markdown("**Dense vs Hybrid Retrieval Comparison**")
         st.caption(
-            "Comparison is computed on the same small synthetic held-out QA set. "
-            "Hybrid combines dense FAISS similarity with lightweight lexical matching."
+            "Comparison is computed on the same small synthetic QA set. "
+            "Hybrid combines dense similarity with lexical matching. Citation coverage here uses "
+            "the same deterministic answer generator for both methods."
         )
         comparison_df = pd.DataFrame(qa.retrieval_comparison)
         if not comparison_df.empty:
@@ -498,7 +509,7 @@ with tab_eval:
 
         st.markdown("**Per-question results**")
         display_cols = [
-            "id", "topic", "is_out_of_scope", "hit", "answer_grounded",
+            "id", "topic", "is_out_of_scope", "hit", "cited_expected", "answer_grounded",
             "out_of_scope_handled", "reciprocal_rank", "top_score",
             "keyword_hits", "expect_human_review", "actual_human_review", "high_risk_correct",
         ]
@@ -510,8 +521,9 @@ with tab_eval:
 
         st.markdown("**Error analysis**")
         miss_col1, miss_col2, miss_col3 = st.columns(3)
-        retrieval_misses = qa_df[~qa_df["hit"]]
-        citation_misses = qa_df[~qa_df["cited_expected"]]
+        regular = qa_df[~qa_df["is_out_of_scope"]]
+        retrieval_misses = regular[~regular["hit"]]
+        citation_misses = regular[~regular["cited_expected"]]
         safety_misses = qa_df[~qa_df["high_risk_correct"]]
         miss_col1.markdown(metric_card("Retrieval misses", str(len(retrieval_misses))), unsafe_allow_html=True)
         miss_col2.markdown(metric_card("Citation misses", str(len(citation_misses))), unsafe_allow_html=True)
@@ -531,7 +543,7 @@ with tab_eval:
                 st.success("No citation misses in this run.")
             else:
                 st.dataframe(
-                    citation_misses[["id", "question", "expected_sources", "retrieved_sources"]],
+                    citation_misses[["id", "question", "expected_sources", "cited_sources"]],
                     width="stretch",
                     hide_index=True,
                 )
@@ -571,7 +583,7 @@ with tab_eval:
             st.markdown("**Classification misses**")
             st.dataframe(wf_fail, width="stretch", hide_index=True)
     else:
-        st.info("Click **Run evaluation** to compute retrieval and triage metrics over the held-out eval sets.")
+        st.info("Click **Run evaluation** to compute retrieval and triage metrics over the bundled evaluation sets.")
 
 
 st.markdown(

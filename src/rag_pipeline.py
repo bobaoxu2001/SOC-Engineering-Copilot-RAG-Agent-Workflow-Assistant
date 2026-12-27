@@ -6,12 +6,13 @@ even when the live LLM is in the loop.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass
 from typing import Optional
 
 from . import config
-from .mock_llm import compose_answer
-from .retrieval import Retrieved, retrieve
+from .mock_llm import cited_labels, compose_answer, evidence_terms, source_label
+from .retrieval import Retrieved, index_status, retrieve
 from .utils import logger
 
 
@@ -43,9 +44,26 @@ class RAGResponse:
         return asdict(self)
 
 
+def _normalize_topic(text: str) -> str:
+    return re.sub(r"[-_\s]+", " ", text.lower()).strip()
+
+
 def _topic_is_high_risk(query: str) -> bool:
-    q = (query or "").lower()
-    return any(t in q for t in config.HIGH_RISK_TOPICS)
+    q = _normalize_topic(query)
+    return any(_normalize_topic(t) in q for t in config.HIGH_RISK_TOPICS) or bool(
+        re.search(r"\b(resets?|synchronizers?|integration|signoff|assertions?)\b", q)
+    )
+
+
+def _requires_refusal(query: str) -> bool:
+    # General questions about review procedures are still answerable.
+    q = _normalize_topic(query)
+    return bool(re.search(
+        r"\b(proprietary|confidential|ignore the context|invent the missing)\b"
+        r"|(?:^|\byou |\bplease )(?:approve|sign ?off)\b"
+        r"|\b(?:approve|sign ?off) (?:on )?(?:my|our|this|these)\b",
+        q,
+    ))
 
 
 def _compute_confidence(items: list[Retrieved]) -> float:
@@ -62,7 +80,7 @@ def _build_prompt(query: str, items: list[Retrieved]) -> list[dict]:
     blocks = []
     for it in items:
         c = it.chunk
-        header = f"[{c.source} › {c.section}] (score={it.score:.3f})"
+        header = f"[{source_label(it.to_dict())}] (score={it.score:.3f})"
         blocks.append(f"{header}\n{c.text}")
     context = "\n\n".join(blocks) if blocks else "(no context retrieved)"
     user = (
@@ -98,46 +116,49 @@ def _call_live_llm(messages: list[dict]) -> Optional[str]:
 def answer(query: str, top_k: Optional[int] = None) -> RAGResponse:
     items = retrieve(query, top_k=top_k)
     chunk_dicts = [it.to_dict() for it in items]
-    citations = []
-    seen = set()
-    for it in items:
-        label = f"{it.chunk.source} › {it.chunk.section}" if it.chunk.section else it.chunk.source
-        if label not in seen:
-            citations.append(label)
-            seen.add(label)
+    embedder = index_status()["embedder"]
+    refuse = _requires_refusal(query)
+    high_risk = refuse or _topic_is_high_risk(query)
 
-    high_risk = _topic_is_high_risk(query)
-    confidence = _compute_confidence(items)
-    human_review = high_risk or confidence < config.CONFIDENCE_HUMAN_REVIEW or len(items) == 0
-
-    used_mock = config.use_mock_llm()
-    text: Optional[str] = None
-    if not used_mock:
-        text = _call_live_llm(_build_prompt(query, items))
-        if text is None:
+    # A positive hash score can be a collision or a shared stop word. Keep the
+    # raw ranking visible to the inspector, but exclude it from answer evidence.
+    context = items
+    if embedder == "hash":
+        terms = evidence_terms(query)
+        context = [it for it in items if terms & evidence_terms(it.chunk.text)]
+    chunks = [it.to_dict() for it in context]
+    used_mock = refuse or not context or config.use_mock_llm()
+    if refuse:
+        text = (
+            "I cannot grant sign-off, approve a design, disclose proprietary material, "
+            "or invent missing details. Human review by the responsible hardware engineer is required."
+        )
+    elif used_mock:
+        text = compose_answer(query, chunks)
+    else:
+        text = _call_live_llm(_build_prompt(query, context)) or ""
+        # Require at least one known label and reject unknown Markdown sources.
+        known = set(cited_labels(text, chunks))
+        supplied = set(re.findall(r"\[([^\]\n]*?\.md(?: › [^\]\n]*)?)\]", text))
+        if not known or supplied - known:
             used_mock = True
-    if used_mock:
-        text = compose_answer(query, [it.to_dict() for it in items])
+            text = compose_answer(query, chunks)
 
-    if high_risk and "human" not in (text or "").lower():
-        text = (text or "").rstrip() + (
+    citations = cited_labels(text, chunks)
+    confidence = _compute_confidence(context) if citations else 0.0
+    human_review = high_risk or not citations or confidence < config.CONFIDENCE_HUMAN_REVIEW
+
+    if high_risk and "human review" not in text.lower():
+        text = text.rstrip() + (
             "\n\n**Human review required.** This topic is high-risk; treat the "
             "above as general guidance and confirm with the relevant hardware, "
             "design, integration, or verification owner before making implementation "
             "or sign-off decisions."
         )
 
-    embedder = ""
-    try:
-        from .retrieval import index_status
-
-        embedder = index_status()["embedder"]
-    except Exception:
-        pass
-
     return RAGResponse(
         query=query,
-        answer=text or "",
+        answer=text,
         citations=citations,
         chunks=chunk_dicts,
         confidence=confidence,

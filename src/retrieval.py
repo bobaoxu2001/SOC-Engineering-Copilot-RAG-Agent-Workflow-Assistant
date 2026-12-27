@@ -15,7 +15,7 @@ from typing import Optional
 
 from . import config
 from .ingestion import Chunk, build_or_load_index, chunk_to_dict, embed_texts
-from .mock_llm import hash_embed
+from .mock_llm import evidence_terms, hash_embed
 from .utils import truncate
 
 
@@ -173,6 +173,16 @@ def retrieve(query: str, top_k: int | None = None, source_filter: Optional[list[
     chunks = bundle["chunks"]
     allowed = {i for i, _ in _filter_chunks(chunks, source_filter)} if source_filter else None
     scores = _dense_scores(query, bundle, allowed, k)
+    if scores and bundle["embedder"] == "hash":
+        # A long natural-language query can rank only stop-word matches and
+        # hash collisions. Retry once on the content terms in the same index.
+        terms = evidence_terms(query)
+        if terms and not any(terms & evidence_terms(chunks[i].text) for i in scores):
+            focused = " ".join(sorted(terms))
+            if focused != query.lower():
+                retry = _dense_scores(focused, bundle, allowed, k)
+                if any(terms & evidence_terms(chunks[i].text) for i in retry):
+                    scores = retry
     return [
         Retrieved(rank=rank, score=score, chunk=chunks[idx], likely_relevant=score >= config.RELEVANCE_THRESHOLD)
         for rank, (idx, score) in enumerate(scores.items(), start=1)

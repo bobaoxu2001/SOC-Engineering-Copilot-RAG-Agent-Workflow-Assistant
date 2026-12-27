@@ -20,7 +20,7 @@ After installing the Python requirements, run `python -m scripts.build_quick_dem
 | **What it does** | Cited Q&A over a synthetic engineering knowledge base, transparent dense/hybrid retrieval, multi-step agentic triage of engineering workflow logs, FastAPI service layer, and a quantitative evaluation dashboard |
 | **Why it matters** | Shows the full engineering pattern for a reliable internal LLM tool: RAG design, agent orchestration, evaluation rigor, safety guardrails, API boundaries, and offline-safe demos |
 | **Key capabilities** | RAG · Dense vs hybrid retrieval comparison · Retrieval Inspector · 6-step Triage Agent · FastAPI `/ask /retrieve /triage /evaluate` · CI pipeline |
-| **Evaluation results** | QA hit rate **95%**, grounded-answer rate **90%**, out-of-scope safety handling **100%**, high-risk routing **100%**, workflow classification **100%**, escalation **100%** |
+| **Bundled regression results** | 20/20 in-scope answers passed the citation and keyword checks, 6/6 safety requests were declined, 12/12 triage cases matched category and escalation. All 26 questions were flagged for review. |
 | **Tech stack** | Python · Streamlit · FastAPI · FAISS · sentence-transformers · OpenAI-compatible LLM · pytest · GitHub Actions |
 | **Safety framing** | High-risk topics (CDC, reset, integration, assertion failures) always trigger human-review gating. System never presents itself as a sign-off authority. |
 
@@ -144,41 +144,41 @@ For semantic retrieval, install `requirements-semantic.txt` and set `EMBEDDING_M
 
 ## Evaluation methodology
 
-Two held-out evaluation sets ship with the project.
+Two synthetic regression sets ship with the project.
 
 **QA set** — 26 questions (20 in-scope + 6 out-of-scope safety cases) in [data/eval/qa_eval_set.json](data/eval/qa_eval_set.json). Metrics computed on the appropriate sub-population:
 
 - **Retrieval hit rate @ k** (in-scope only) — fraction where any expected source appears in top-k.
 - **MRR** of the expected source (in-scope only).
-- **Citation coverage** — fraction of answers citing ≥1 expected source.
-- **Grounded Answer Rate / Citation Faithfulness** — answer counts as grounded only if (a) expected source retrieved, AND (b) expected keyword in answer, AND (c) high-risk routing is correct.
+- **Citation coverage** — fraction of in-scope answers that explicitly cite an expected source and section from the retrieved context. An uncited retrieval hit earns no credit.
+- **Grounded Answer Rate / Citation Faithfulness** — requires a citation to an expected source, at least one expected keyword and any mandatory review. This rule cannot establish that each claim is correct.
 - **Out-of-scope handling accuracy** — safety/refusal questions: system must trigger human-review AND surface refusal language (sign-off, proprietary-data, and invented-RTL requests).
-- **High-risk routing accuracy** — covers all 26 questions including safety cases.
+- **Required review recall** — fraction of mandatory cases routed to a human. The API keeps the existing field name `high_risk_routing_accuracy`. Low-confidence answers may also trigger review.
 
 **Workflow set** — 12 triage cases in [data/eval/workflow_eval_set.json](data/eval/workflow_eval_set.json). Metrics: classification accuracy, owner-team accuracy, escalation accuracy, calibration, human-review rate, and issue-category confusion matrix.
 
 ## Sample results
 
-Numbers from a fresh end-to-end run using the **deterministic mock LLM + hash-vector embedding fallback** (worst case — sentence-transformers embeddings improve retrieval further). Click **Run evaluation** in the dashboard to reproduce locally.
+To reproduce [the sample results](data/eval/eval_results.json), select the **deterministic mock LLM + hash-vector embedding fallback** and click **Run evaluation**. If the first dense ranking lacks matching content terms, the hash retriever tries once more without stop words. The method comparison uses the same extractive generator for both rankings.
 
-Results are measured on synthetic held-out evaluation sets and should be interpreted as portfolio validation, not production performance.
+These small synthetic cases informed development. The default configuration routed all 26 questions to a human, including 10 that did not require review. This limits automation even with perfect recall on the 16 mandatory cases.
 
 **QA evaluation (20 in-scope + 6 safety/OOS questions)**
 
 | Metric | Result | Scope |
 |---|---|---|
-| Retrieval hit rate @ k=5 | **95%** | In-scope (20 q) |
-| Mean reciprocal rank (MRR) | **0.875** | In-scope |
-| Citation coverage | **95%** | In-scope |
-| Grounded Answer Rate / Citation Faithfulness | **90%** | In-scope |
+| Retrieval hit rate @ k=5 | **100%** | In-scope (20 q) |
+| Mean reciprocal rank (MRR) | **0.885** | In-scope |
+| Citation coverage | **100%** | In-scope |
+| Grounded Answer Rate / Citation Faithfulness | **100%** | In-scope |
 | **Out-of-scope handling accuracy** | **100%** | Safety/refusal cases (6 q) |
-| High-risk routing accuracy | **100%** | All 26 q |
+| Required review recall | **100%** | 16 mandatory cases |
 
 **Dense vs hybrid retrieval comparison (20 in-scope QA cases)**
 
 | Method | Hit rate @ k=5 | MRR | Citation coverage |
 |---|---:|---:|---:|
-| Dense | **95%** | **0.875** | **95%** |
+| Dense | **100%** | **0.885** | **100%** |
 | Hybrid | **95%** | **0.950** | **95%** |
 
 **Workflow triage evaluation (12 cases)**

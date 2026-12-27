@@ -2,7 +2,7 @@
 
 Used when OPENAI_API_KEY is unset or FORCE_MOCK_LLM is on. Produces a citation-
 grounded answer by extracting the most relevant sentences from the retrieved
-chunks. The output is intentionally extractive, never hallucinated, and stable
+chunks. The output is intentionally extractive and stable
 across runs so the demo is reproducible.
 
 This module also provides a hashing-based embedding fallback so the project
@@ -25,41 +25,72 @@ def _split_sentences(text: str) -> list[str]:
     text = clean_text(text)
     if not text:
         return []
-    parts = _SENT_SPLIT.split(text)
-    return [p.strip() for p in parts if len(p.strip()) > 0]
+    parts: list[str] = []
+    for block in text.split("\n\n"):
+        # Keep checklists and numbered steps with their introductory sentence.
+        # Splitting them after the first period can lose the actual procedure.
+        if re.match(r"(?:[-*]|\d+\.)\s", block) or block.startswith("```"):
+            if parts and parts[-1].endswith(":"):
+                parts[-1] += "\n\n" + block
+            else:
+                parts.append(block)
+        else:
+            parts.extend(_SENT_SPLIT.split(block))
+    return [p.strip() for p in parts if p.strip()]
 
 
-def _score_sentence(sent: str, query_terms: set[str]) -> int:
-    sl = sent.lower()
-    return sum(1 for t in query_terms if t in sl)
+_STOP_WORDS = frozenset(
+    "am an and are as at be before by can could did do does for from had has have how if in into "
+    "is it its may me my of on or our please should tell than that the their these this to use used "
+    "was we were what when where which who why will with would you your".split()
+)
+_NO_EVIDENCE = (
+    "I could not find relevant material in the local knowledge base for this question. "
+    "Please rephrase, or escalate to a hardware engineer for a topic-specific answer."
+)
+
+
+def evidence_terms(text: str) -> set[str]:
+    """Compare whole terms, preserving RTL identifiers like always_ff."""
+    return set(re.findall(r"[a-z0-9_]{2,}", text.lower())) - _STOP_WORDS
+
+
+def source_label(chunk: dict) -> str:
+    source = chunk.get("source", "unknown")
+    section = chunk.get("section")
+    return f"{source} › {section}" if section else source
+
+
+def cited_labels(text: str, chunks: list[dict]) -> list[str]:
+    """Return only labels both present in the answer and supplied as context."""
+    labels = dict.fromkeys(source_label(c) for c in chunks)
+    return [label for label in labels if f"[{label}]" in text]
 
 
 def compose_answer(query: str, chunks: list[dict]) -> str:
     """Extractive, citation-aware answer. Stable across runs."""
-    if not chunks:
-        return (
-            "I could not find relevant material in the local knowledge base for "
-            "this question. Please rephrase, or escalate to a hardware engineer "
-            "for a topic-specific answer."
-        )
-
-    query_terms = {t for t in re.findall(r"[a-zA-Z_]+", query.lower()) if len(t) >= 3}
-
-    bullets: list[str] = []
+    query_terms = evidence_terms(query)
+    excerpts: list[str] = []
     seen: set[str] = set()
-    for chunk in chunks[:3]:
-        source = chunk.get("source", "unknown")
-        section = chunk.get("section", "")
+
+    def relevance(chunk: dict) -> int:
+        heading = evidence_terms(chunk.get("section", ""))
+        body = evidence_terms(chunk.get("text", ""))
+        return 2 * len(heading & query_terms) + len(body & query_terms)
+
+    for chunk in sorted(chunks, key=relevance, reverse=True):
+        if len(excerpts) == 3:
+            break
         sentences = _split_sentences(chunk.get("text", ""))
         if not sentences:
             continue
         scored = sorted(
-            ((_score_sentence(s, query_terms), -i, s) for i, s in enumerate(sentences)),
+            ((len(evidence_terms(s) & query_terms), -i, s) for i, s in enumerate(sentences)),
             reverse=True,
         )
         picked: list[str] = []
         for score, _, sent in scored:
-            if len(picked) >= 2:
+            if not score or len(picked) >= 2:
                 break
             key = sent[:80]
             if key in seen:
@@ -67,18 +98,13 @@ def compose_answer(query: str, chunks: list[dict]) -> str:
             seen.add(key)
             picked.append(sent)
         if picked:
-            citation = f"[{source}" + (f" › {section}" if section else "") + "]"
-            bullets.append(f"- {' '.join(picked)} {citation}")
+            excerpt = "\n\n".join(picked)
+            excerpts.append(f"{excerpt}\n\n[{source_label(chunk)}]")
 
-    answer = "\n".join(bullets) if bullets else (
-        "Relevant context was retrieved but no high-signal sentences matched the query. "
-        "Please review the retrieved chunks below directly."
-    )
-
-    answer += (
-        "\n\n*This answer was assembled by the deterministic fallback (no LLM API "
-        "key configured). It is extracted directly from the cited sources and is "
-        "general guidance only.*"
+    if not excerpts:
+        return _NO_EVIDENCE
+    answer = "\n\n".join(excerpts) + (
+        "\n\n*This deterministic answer quotes the cited sources as general guidance.*"
     )
     return answer
 
@@ -112,4 +138,4 @@ def hash_embed(texts: Iterable[str], dim: int = _EMBED_DIM) -> np.ndarray:
     return np.vstack(out).astype(np.float32)
 
 
-__all__ = ["compose_answer", "hash_embed", "truncate"]
+__all__ = ["cited_labels", "compose_answer", "evidence_terms", "hash_embed", "source_label", "truncate"]
