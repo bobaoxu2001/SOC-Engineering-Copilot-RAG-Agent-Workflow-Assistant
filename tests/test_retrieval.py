@@ -61,3 +61,32 @@ def test_index_status_reports_sources():
     status = index_status()
     assert status["n_chunks"] > 0
     assert status["n_sources"] >= 6
+
+
+def test_filtered_dense_and_hybrid_reach_beyond_oversampling_window(monkeypatch):
+    from src import retrieval
+    from src.ingestion import Chunk
+
+    class RankedIndex:
+        def search(self, vector, n):
+            return [[1.0 - i / 100 for i in range(n)]], [list(range(n))]
+
+    chunks = [Chunk(str(i), "noise", "", "unrelated", 1) for i in range(48)]
+    chunks.append(Chunk("48", "allowed", "", "unrelated", 1))
+    bundle = {"index": RankedIndex(), "chunks": chunks, "embedder": "hash"}
+    monkeypatch.setattr(retrieval, "_state", lambda: bundle)
+    for search in (retrieve, retrieve_hybrid):
+        hits = search("clock", top_k=1, source_filter=["allowed"])
+        assert [hit.chunk.chunk_id for hit in hits] == ["48"]
+        assert search("clock", top_k=1, source_filter=["missing"]) == []
+
+
+def test_embedding_mismatch_stops_before_search(monkeypatch):
+    import pytest
+
+    from src import retrieval
+
+    bundle = {"index": None, "chunks": [object()], "embedder": "unavailable"}
+    monkeypatch.setattr(retrieval, "_state", lambda: bundle)
+    with pytest.raises(RuntimeError, match="embedders differ"):
+        retrieve("clock")

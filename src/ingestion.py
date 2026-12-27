@@ -246,6 +246,7 @@ def build_or_load_index(force: bool = False) -> dict:
     if matrix.shape[0] > 0:
         index.add(matrix)
 
+    index_path.parent.mkdir(parents=True, exist_ok=True)
     faiss.write_index(index, str(index_path))
     with chunks_path.open("wb") as f:
         pickle.dump(chunks, f)

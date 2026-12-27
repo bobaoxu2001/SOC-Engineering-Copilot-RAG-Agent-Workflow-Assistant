@@ -20,8 +20,6 @@ EVAL_DIR: Path = DATA_DIR / "eval"
 LOGS_DIR: Path = DATA_DIR / "sample_logs"
 INDEX_DIR: Path = DATA_DIR / "index"
 
-INDEX_DIR.mkdir(parents=True, exist_ok=True)
-
 EMBEDDING_MODEL: str = os.getenv(
     "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
 )

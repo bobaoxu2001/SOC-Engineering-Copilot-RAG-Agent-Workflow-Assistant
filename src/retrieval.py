@@ -15,6 +15,7 @@ from typing import Optional
 
 from . import config
 from .ingestion import Chunk, build_or_load_index, chunk_to_dict, embed_texts
+from .mock_llm import hash_embed
 from .utils import truncate
 
 
@@ -113,60 +114,57 @@ def _lexical_scores(query: str, candidates: list[tuple[int, Chunk]]) -> dict[int
     return scores
 
 
-def _dense_scores(query: str, candidate_indexes: set[int], top_k: int) -> dict[int, float]:
-    bundle = _state()
-    index = bundle["index"]
-    chunks: list[Chunk] = bundle["chunks"]
-    query_vec, _ = embed_texts([query])
+def _limit(top_k: int | None) -> int:
+    k = config.TOP_K_DEFAULT if top_k is None else top_k
+    if type(k) is not int or k < 1:
+        raise ValueError("top_k must be a positive integer")
+    return k
+
+
+def _dense_scores(query: str, bundle: dict, candidates: set[int] | None, limit: int) -> dict[int, float]:
+    """Return the best allowed matches from the same index snapshot as the chunks."""
+    size = len(bundle["chunks"])
+    if size == 0 or (candidates is not None and not candidates):
+        return {}
+
+    # Never compare a cached hashing index to unrelated neural embeddings.
+    if bundle["embedder"] == "hash":
+        query_vec = hash_embed([query])
+    else:
+        query_vec, embedder = embed_texts([query])
+        if embedder != bundle["embedder"]:
+            raise RuntimeError("Index and query embedders differ. Rebuild the index.")
     if query_vec.shape[0] == 0:
         return {}
 
-    n = min(max(top_k * 8, top_k, 20), len(chunks))
-    scores, idx = index.search(query_vec, n)
-    out: dict[int, float] = {}
-    for score, i in zip(scores[0], idx[0]):
-        if i < 0 or i not in candidate_indexes:
-            continue
-        out[int(i)] = float(score)
-    return out
+    # A selective source filter can exclude every hit in a fixed oversampling
+    # window. Grow only when needed and never request more rows than exist.
+    n = min(limit, size)
+    while True:
+        scores, indexes = bundle["index"].search(query_vec, n)
+        matches = {}
+        for score, i in zip(scores[0], indexes[0]):
+            if 0 <= i < size and (candidates is None or i in candidates):
+                matches[int(i)] = float(score)
+                if len(matches) == limit:
+                    return matches
+        if n == size:
+            return matches
+        n = min(size, n * 2)
 
 
 def retrieve(query: str, top_k: int | None = None, source_filter: Optional[list[str]] = None) -> list[Retrieved]:
     if not query or not query.strip():
         return []
-    k = top_k or config.TOP_K_DEFAULT
+    k = _limit(top_k)
     bundle = _state()
-    index = bundle["index"]
-    chunks: list[Chunk] = bundle["chunks"]
-    if not chunks:
-        return []
-
-    query_vec, _ = embed_texts([query])
-    if query_vec.shape[0] == 0:
-        return []
-
-    n = min(max(k * 3, k), len(chunks))
-    scores, idx = index.search(query_vec, n)
-    out: list[Retrieved] = []
-    for score, i in zip(scores[0], idx[0]):
-        if i < 0 or i >= len(chunks):
-            continue
-        chunk = chunks[i]
-        if source_filter and chunk.source not in source_filter:
-            continue
-        out.append(
-            Retrieved(
-                rank=0,
-                score=float(score),
-                chunk=chunk,
-                likely_relevant=float(score) >= config.RELEVANCE_THRESHOLD,
-            )
-        )
-        if len(out) >= k:
-            break
-    for r, item in enumerate(out, start=1):
-        item.rank = r
-    return out
+    chunks = bundle["chunks"]
+    allowed = {i for i, _ in _filter_chunks(chunks, source_filter)} if source_filter else None
+    scores = _dense_scores(query, bundle, allowed, k)
+    return [
+        Retrieved(rank=rank, score=score, chunk=chunks[idx], likely_relevant=score >= config.RELEVANCE_THRESHOLD)
+        for rank, (idx, score) in enumerate(scores.items(), start=1)
+    ]
 
 
 def retrieve_lexical(
@@ -174,7 +172,7 @@ def retrieve_lexical(
 ) -> list[Retrieved]:
     if not query or not query.strip():
         return []
-    k = top_k or config.TOP_K_DEFAULT
+    k = _limit(top_k)
     chunks: list[Chunk] = _state()["chunks"]
     candidates = _filter_chunks(chunks, source_filter)
     scores = _lexical_scores(query, candidates)
@@ -201,12 +199,15 @@ def retrieve_hybrid(
     """Blend dense FAISS similarity with dependency-free lexical matching."""
     if not query or not query.strip():
         return []
-    k = top_k or config.TOP_K_DEFAULT
-    chunks: list[Chunk] = _state()["chunks"]
+    k = _limit(top_k)
+    if not 0 <= dense_weight <= 1:
+        raise ValueError("dense_weight must be in [0, 1]")
+    bundle = _state()
+    chunks = bundle["chunks"]
     candidates = _filter_chunks(chunks, source_filter)
-    candidate_indexes = {idx for idx, _ in candidates}
+    allowed = {idx for idx, _ in candidates} if source_filter else None
 
-    dense_raw = _dense_scores(query, candidate_indexes, top_k=max(k, config.TOP_K_DEFAULT))
+    dense_raw = _dense_scores(query, bundle, allowed, max(8 * max(k, config.TOP_K_DEFAULT), 20))
     lexical_raw = _lexical_scores(query, candidates)
     dense_norm = _normalize(dense_raw)
     lexical_norm = _normalize(lexical_raw)
@@ -217,7 +218,7 @@ def retrieve_hybrid(
     for idx in indexes:
         score = dense_weight * dense_norm.get(idx, 0.0) + lexical_weight * lexical_norm.get(idx, 0.0)
         scored.append((idx, score))
-    ranked = sorted(scored, key=lambda item: item[1], reverse=True)[:k]
+    ranked = sorted(scored, key=lambda item: (-item[1], item[0]))[:k]
     return [
         Retrieved(
             rank=rank,
@@ -233,7 +234,7 @@ def retrieve_hybrid(
 
 def compare_retrieval_methods(query: str, top_k: int | None = None) -> dict[str, list[dict]]:
     """Return dense and hybrid retrieval results for transparent side-by-side review."""
-    k = top_k or config.TOP_K_DEFAULT
+    k = _limit(top_k)
     return {
         "dense": retrieved_summary(retrieve(query, top_k=k)),
         "hybrid": retrieved_summary(retrieve_hybrid(query, top_k=k)),
