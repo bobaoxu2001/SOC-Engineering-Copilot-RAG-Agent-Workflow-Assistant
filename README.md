@@ -209,7 +209,11 @@ Paste a build/verification/lint log; the six-step pipeline returns category, sev
 
 ![Workflow Triage tab](docs/screenshots/03_triage_agent.png)
 
+Tab results stay in the current Streamlit session. Changing an input clears the corresponding output. Copy any edited ticket before changing the log, rebuilding the index or refreshing the browser.
+
 ### Tab 4 — Evaluation Dashboard
+
+Use **Download evaluation (JSON)** to save the two reports locally. The web interface keeps the results in your session and leaves the bundled report untouched.
 QA and workflow metric cards including retrieval hit rate, MRR, Grounded Answer Rate, out-of-scope accuracy, and per-question result table.
 
 ![Evaluation Dashboard tab](docs/screenshots/04_evaluation_dashboard.png)

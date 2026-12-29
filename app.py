@@ -10,13 +10,14 @@ Designed to look like a serious internal AI tool, not a classroom chatbot.
 """
 from __future__ import annotations
 
+import json
 from html import escape
 
 import streamlit as st
 
 from src import config
 from src.agent_workflows import triage
-from src.evaluation import evaluate_qa, evaluate_workflows, save_eval_results
+from src.evaluation import evaluate_qa, evaluate_workflows
 from src.rag_pipeline import answer
 from src.retrieval import index_status, rebuild_index, retrieve, retrieve_hybrid, retrieved_summary
 
@@ -173,6 +174,18 @@ render_hero(
     ],
 )
 
+
+def previous_result(tab, inputs):
+    """Keep only the latest matching output per tab in this visitor's session."""
+    key = f"{tab}_result"
+    if key in st.session_state:
+        previous_inputs, output = st.session_state[key]
+        if inputs == previous_inputs:
+            return output
+        del st.session_state[key]
+    return None
+
+
 with st.sidebar:
     st.markdown("### SOC Engineering Copilot")
     st.caption("Internal AI tooling prototype")
@@ -184,6 +197,8 @@ with st.sidebar:
         if rebuild:
             with st.spinner("Re-embedding knowledge base..."):
                 rebuild_index()
+            for tab in ("ask", "search", "triage", "evaluation"):
+                st.session_state.pop(f"{tab}_result", None)
         status = index_status()
     except (OSError, RuntimeError) as exc:
         st.error(f"Index unavailable: {exc}")
@@ -242,16 +257,20 @@ with tab_ask:
 
     query = st.text_area(
         "Your question",
-        value=st.session_state.ask_query,
+        key="ask_query",
         height=80,
         placeholder="Ask about RTL, SOC integration, build flow, verification, or CDC...",
     )
     run = st.button("Ask Copilot", type="primary")
 
+    resp = previous_result("ask", query.strip())
+    if run and not query.strip():
+        st.info("Enter a question or select an example.")
     if run and query.strip():
         with st.spinner("Retrieving context and composing answer..."):
             resp = answer(query.strip())
-
+            st.session_state.ask_result = (query.strip(), resp)
+    if resp is not None:
         left, right = st.columns([2, 1])
         with left:
             st.markdown("#### Answer")
@@ -315,11 +334,18 @@ with tab_retr:
             "Retrieval method",
             options=["Dense FAISS", "Hybrid dense + lexical"],
         )
-    if st.button("Search index", type="primary"):
+    search_options = (ri_query.strip(), top_k, retrieval_method)
+    rows = previous_result("search", search_options)
+    run_search = st.button("Search index", type="primary")
+    if run_search and not ri_query.strip():
+        st.info("Enter a query to search the index.")
+    if run_search and ri_query.strip():
         retriever = retrieve_hybrid if retrieval_method == "Hybrid dense + lexical" else retrieve
         with st.spinner("Searching index..."):
-            items = retriever(ri_query, top_k=top_k)
+            items = retriever(ri_query.strip(), top_k=top_k)
             rows = retrieved_summary(items)
+            st.session_state.search_result = (search_options, rows)
+    if rows is not None:
         if not rows:
             st.warning("No results.")
         else:
@@ -382,10 +408,16 @@ with tab_triage:
         placeholder="Paste a build / verification / lint log here...",
     )
 
-    if st.button("Run triage agent", type="primary") and log_text.strip():
+    log_input = (sample_choice, log_text)
+    result = previous_result("triage", log_input)
+    run_triage = st.button("Run triage agent", type="primary")
+    if run_triage and not log_text.strip():
+        st.info("Choose a sample log or paste a log snippet.")
+    if run_triage and log_text.strip():
         with st.spinner("Running 6-step triage pipeline..."):
             result = triage(log_text)
-
+            st.session_state.triage_result = (log_input, result)
+    if result is not None:
         c1, c2, c3, c4 = st.columns(4)
         c1.markdown(metric_card("Category", result.issue_category), unsafe_allow_html=True)
         c2.markdown(metric_card("Severity", result.severity), unsafe_allow_html=True)
@@ -430,7 +462,8 @@ with tab_triage:
                 height=120,
             )
             st.caption(
-                "Edit this draft before copying it into a ticketing system. "
+                "Edits stay in this session until you change the log or rebuild the index. "
+                "Copy the draft before switching logs. "
                 "This demo does not submit tickets externally."
             )
             st.markdown("#### Structured output (JSON)")
@@ -464,15 +497,24 @@ with tab_eval:
         "and required review. It cannot verify each claim or predict production performance."
     )
 
+    reports = previous_result("evaluation", ())
     run_eval = st.button("Run evaluation", type="primary")
     if run_eval:
+        with st.spinner("Running QA + workflow evaluation..."):
+            reports = evaluate_qa(), evaluate_workflows()
+            st.session_state.evaluation_result = ((), reports)
+    if reports is not None:
         import pandas as pd
 
-        with st.spinner("Running QA + workflow evaluation..."):
-            qa = evaluate_qa()
-            wf = evaluate_workflows()
-            saved_path = save_eval_results(qa, wf)
-        st.success(f"Evaluation complete. Results saved to `{saved_path.relative_to(config.REPO_ROOT)}`.")
+        qa, wf = reports
+        st.success("Evaluation complete. Results are available in this session.")
+        st.download_button(
+            "Download evaluation (JSON)",
+            json.dumps({"qa": qa.to_dict(), "workflow": wf.to_dict()}, indent=2),
+            file_name="eval_results.json",
+            mime="application/json",
+            on_click="ignore",
+        )
 
         st.markdown(f"### QA Retrieval & Answer Quality  ·  {qa.n_regular} in-scope · {qa.n_out_of_scope} safety/OOS")
         c1, c2, c3, c4, c5 = st.columns(5)
